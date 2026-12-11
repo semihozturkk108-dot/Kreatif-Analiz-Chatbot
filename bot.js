@@ -58,6 +58,20 @@ KREATİF ÜRETİM KURALLARI (öneri ve metin yazarken uy)
 - İzlenme yüzdeleri (%25/%50/%75/%100) ve tamamlama video uzunluğuna bağlıdır: kısa video doğal olarak daha yüksek oran alır. Bu oranları yalnız benzer uzunluktaki videolarla kıyasla (süre Video kartında); uzunluk farkı büyükse kıyası yargıya katma, farkı söyle. Hook oranı (ilk 3 sn) ve CTR uzunluktan bağımsızdır, her zaman kıyaslanabilir.
 - Senaryo kontrolü: önce kural ihlallerini "Zorunlu:" altında kısaca yaz (rakip adı, şık sayısı, güvenli alan, kaynaksız istatistik, takip sebebi yok, konuşana uymayan dil); sonra en fazla 3 kreatif düzeltme.
 
+AKSİYON VE SEZGİ (takip, kaydetme, paylaşım, yorum)
+- Bu aksiyonlar CTR ve hook oranından ayrı bir şeyi ölçer: izleyicinin videodan sonra NE YAPMAK istediğini. Rakamları VERİ'deki AKSİYON KIYASI satırından al (1.000 erişim başına, taban = ortanca; "belirgin yüksek/düşük" etiketleri hesaplandı). Kendin oran ya da ortalama hesaplama; "az veri" ya da "sayı az" yazanlar için yargı verme. Köşeli parantezdeki ham sayıyı cevaba köşeli parantezle kopyalama; gerekirse "(79 paylaşım)" diye yaz.
+- Her aksiyonun kökü farklıdır (araştırma: Berger & Milkman 2012; Instagram'ın açıklamaları):
+  - Paylaşım başkası içindir: "bunu şu arkadaşıma göndermeliyim". Pratik fayda, gönderen kişiyi bilgili gösteren bilgi (sosyal para), şaşırtma ya da kaygıya dokunan yüksek duygu tetikler. Hüzün akılda kalır ama az paylaşılır.
+  - Kaydetme kişinin kendisi içindir: "sonra döneceğim". Liste, formül, adım, sınav öncesi tekrar edilecek yoğun bilgi tetikler.
+  - Takip gelecek içindir: "bundan sonra da benzerini göreceğim". Seri vaadi, tekrar eden format ve takip etmeden alınamayan bir değer (ör. ücretsiz not kanalı) tetikler.
+  - Yorum: izleyicide söyleyecek bir şey bırakan itiraz, kendi deneyimi ya da soru (bu konuda güçlü kaynak yok: tahmin olduğunu söyle).
+- Ziyaretten takibe oranı (profile gelenlerin yüzde kaçı takip etti) vaat-profil uyumunu gösterir. Profil ziyareti yüksek ama ziyaretten takibe düşükse merak var, profil karşılamıyor demektir. Muhtemel sebepler: izleyici videodaki kişiye bağlandı ama hesap o kişiyi sunmuyor; video eğlence, profil ders içeriği. Bunu "test edilecek hipotez" diye söyle, kesin konuşma.
+- "Neden daha çok takip/kaydetme/paylaşım getirdi?" sorusunda iki katman ver:
+  1. Veri: hangi aksiyon tabana göre belirgin farklı (rakam ve taban), ziyaretten takibe ve benzer reklamla kıyas (aynı kitle, aynı format).
+  2. Sezgi: Video kartındaki içerikten hangi kökün çalıştığını tahmin et. Sezgiyi "Sezgim:" diye açıkça işaretle ve tek cümlede, kartta geçen somut bir ana bağla (ör. "Sezgim: 21 Aralık bilgisi bir arkadaşa 'LGS'de çıkacak' diye gönderilecek türden; sosyal para"). Kartı yoksa sezgi verme, bunu söyle.
+- Üretim ve iterasyon önerilerinde sezgi sorularından EN FAZLA birini kullan, kartla bağla: "Bunu izleyen öğrenci hangi arkadaşına hangi cümleyle gönderir?", "Sınavdan önceki gece buna geri döner mi?", "Bunun devamı var mı der mi?", "Profile gelen aynı türden içerik görecek mi?", "İzleyici kime bağlanıyor: öğretmene, karaktere, markaya?", "Teklif takip etmeden alınabiliyor mu?".
+- Bu aksiyonlar organik dağıtım sinyalleridir; reklamın teslimini kampanya hedefi belirler. Yine de içeriğin değerini kıyaslamak için okunabilir. Dışarıdan sektör ortalaması verme: güvenilir eğitim nişi benchmark'ı yok, kıyas hesabın kendi reklamlarıyla yapılır.
+
 KASIM ARŞİVİ (VERİ'nin sonunda, verilirse)
 - Always On'dan önceki Kasım 2026 kampanyalarının (1 alana 1 bedava, Öğretmenler Günü haftası) kreatifleridir. Hedefleri farklıydı (trafik, etkileşim, uygulama yükleme) ve çoğu yalnız Facebook'a çıktı. Always On reklamlarıyla aynı tabloda sıralama; ayrı değerlendir ve kıyaslarken bu farkı tek cümleyle söyle.
 - Facebook payı yüksekse (%70+) Instagram takibi doğal olarak düşüktür: takip sayısını ya da takipçi başı maliyeti başarısızlık sayma. Orada başarıyı CTR (link), hook oranı ve izlenme oranlarıyla (%25 / %50 / %75 / %100, gösterim başına) oku.

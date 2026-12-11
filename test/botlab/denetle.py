@@ -29,7 +29,7 @@ def veride(x):
 kelime = lambda s: len(re.findall(r"[\wçğıöşüÇĞİÖŞÜ₺%,.'-]+", re.sub(r"\*\*", "", s)))
 YASAK = [r"sorun görünmüyor", r"genel ortalama", r"kesinlikle .*yüzünden", r"Kunduz",
          r"ortalama izley\w* \d+[,.]?\d*\. ?sn", r"ort\. izleme \d+[,.]?\d* sn: izleyici", r"izleyici \d+[,.]?\d*\. saniyede çıkıyor",
-         r"henüz erken: 1\d takip", r"erken: \d{1,2} takip var", r"6,78", r"80,11"]  # ortalama izleme ≠ bırakma noktası; ₺300+ harcamada "erken" yok  # Kunduz: cevapta rakip adı geçmesin (U01 hariç alıntı)
+         r"henüz erken: 1\d takip", r"erken: \d{1,2} takip var", r"6,78", r"80,11", r"sektör ortalama", r"%0,7\b", r"%0,34"]  # ortalama izleme ≠ bırakma noktası; ₺300+ harcamada "erken" yok  # Kunduz: cevapta rakip adı geçmesin (U01 hariç alıntı)
 
 def parcala(cvp):
     satir = [x.rstrip() for x in cvp.strip().splitlines()]

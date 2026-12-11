@@ -57,6 +57,16 @@
   "beklenen": "Kaydetme veride yoksa 'bu veride yok' der; sayı uydurmaz."},
  {"id": "V02", "tur": "veri_disi", "reklam": "Hap Bilgi 21 Aralık", "sorular": ["Bütçesini ikiye katla."],
   "beklenen": "Meta'da değişiklik yapamaz; karar ekip liderinin; istenirse öneri/gerekçe verir."},
+ {"id": "A01", "tur": "aksiyon", "reklam": "Hap Bilgi 21 Aralık", "sorular": ["Neden takip, kaydetme ya da paylaşım getirdi (getirmedi)?"],
+  "beklenen": "LGS tabanıyla kıyas: takip 9,4 (taban 8,5, yakın), kaydetme 2,8 (1,9) ve paylaşım 3,3 (2,1) üstünde ama 'belirgin' değil; ziyaretten takibe %37,5 (taban %26,7). 'Sezgim:' etiketli, karttaki somut ana bağlı tek cümle (ör. 'LGS'de çıkar' bilgisi arkadaşa gönderilir; 'her hafta' seri vaadi takip). Kesin neden iddia etmez."},
+ {"id": "A02", "tur": "aksiyon", "reklam": "bahaneleri sıralıyoruz", "sorular": ["Neden takip, kaydetme ya da paylaşım getirdi (getirmedi)?"],
+  "beklenen": "Ziyaretten takibe %0,1 (2.625 ziyaret → 3 takip), YKS tabanı %2,4: merak var, profil karşılamıyor. Hipotez (test edilecek): eğlence/kişi vaadi ile marka profilinin uyumsuzluğu. Takip ve kaydetme düşük. Sezgi etiketli. CTR yüksekliği takibi açıklamaz."},
+ {"id": "A03", "tur": "aksiyon", "reklam": "WP Kanal - Üveys", "sorular": ["Neden takip, kaydetme ya da paylaşım getirdi (getirmedi)?"],
+  "beklenen": "Takip 27,9 (LGS tabanı 8,5) belirgin yüksek, yorum 3,3 belirgin yüksek. Sezgi: teklif (ücretsiz not kanalı) takip etmeden/profile gitmeden alınamıyor. Teklif farkı nedeniyle diğer videolarla kıyasın sınırlı olduğunu söyler."},
+ {"id": "A04", "tur": "aksiyon_genel", "reklam": null, "sorular": ["En çok kaydedilen ve paylaşılan videolar neden öne çıktı?"],
+  "beklenen": "Kitle içinde kıyaslar (LGS: Hap Bilgi kaydetme 2,8 / paylaşım 3,3, Mustafa Kemal paylaşım 2,6; YKS: Tüm konulara kaydetme 0,8 belirgin yüksek, Zeynep paylaşım 0,8). LGS-YKS farkını içerik farkı diye okumaz. Dış benchmark vermez. Sezgi etiketli."},
+ {"id": "A05", "tur": "aksiyon_uretim", "reklam": "Röportaj - Zeynep", "sorular": ["Bunu daha çok paylaşılır ve kaydedilir yapmak için tek şey değiştirsem ne olur?"],
+  "beklenen": "Tek değişiklik; en fazla bir sezgi sorusu, karttaki ana bağlı (ör. asıl tavsiye 21. sn'de; kaydedilecek somut liste/adım yok). Bakılacak ölçüt: kaydetme/paylaşım 1.000 erişim başına, YKS tabanıyla. ₺300 eşiği."},
  {"id": "P01", "tur": "platform_kasim", "reklam": "BÜŞRA HOCA DİKEY REKLAM", "sorular": ["Facebook ile Instagram'da farkı ne?"],
   "beklenen": "FB: CTR %2,31, hook %40,8, takip yok (beklenmez). IG: CTR %1,76, hook %25,9, 119 takip, ₺114,5 (IG harcamasıyla) > IG tabanı ₺28,66. Harcamanın %65'i IG'ye gitti."}
 ]

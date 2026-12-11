@@ -18,7 +18,7 @@
 --ln:light-dark(#dadde1,#3a3b3c);--hd:light-dark(#f5f6f7,#2d2e30);--acc:light-dark(#0a66d6,#4d9bff);--acc2:light-dark(#3b86f0,#7ab4ff);
 --accb:light-dark(#e7f0fd,#1d3150);--grad:linear-gradient(135deg,var(--acc),var(--acc2));
 --ok:light-dark(#2e7d32,#5fd068);--okb:light-dark(#e6f4ea,#1f3a24);--off:light-dark(#8a8d91,#8a8d91);--tot:light-dark(#f7f8fa,#202122);
---g1:light-dark(#08479a,#b7d3ff);--g2:light-dark(#0a66d6,#7ab4ff);--g3:light-dark(#4d8ff0,#4d9bff);--g4:light-dark(#a9c8f5,#2c5fa8)}
+--g1:light-dark(#08479a,#b7d3ff);--g2:light-dark(#0a66d6,#7ab4ff);--g3:light-dark(#4d8ff0,#4d9bff);--g4:light-dark(#a9c8f5,#2c5fa8);--g5:light-dark(#0b7a75,#5fd4cc)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Roboto,system-ui,Arial,sans-serif;overflow-x:clip}
@@ -188,7 +188,7 @@ body{background:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--acc) 7%
 .tools input[type=search],.seg{border-radius:10px}
 .seg button[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 15%,var(--pan));color:var(--acc)}
 th{background:var(--hd)}
-th.g1{box-shadow:inset 0 3px 0 var(--g1)}th.g2{box-shadow:inset 0 3px 0 var(--g2)}th.g3{box-shadow:inset 0 3px 0 var(--g3)}th.g4{box-shadow:inset 0 3px 0 var(--g4)}
+th.g1{box-shadow:inset 0 3px 0 var(--g1)}th.g2{box-shadow:inset 0 3px 0 var(--g2)}th.g3{box-shadow:inset 0 3px 0 var(--g3)}th.g4{box-shadow:inset 0 3px 0 var(--g4)}th.g5{box-shadow:inset 0 3px 0 var(--g5)}
 th.sel{color:var(--acc)}
 tr:hover td{background:color-mix(in srgb,var(--acc) 6%,var(--pan))}
 tr.sec td{background:color-mix(in srgb,var(--acc) 14%,var(--pan))}
@@ -249,7 +249,7 @@ tr.tot td{background:color-mix(in srgb,var(--acc) 7%,var(--pan));border-top:2px 
         <button data-f="off" aria-pressed="false"><i class="d"></i>Durduruldu <span class="c" id="c_off"></span></button>
       </div>
       <input type="search" id="ara" placeholder="Ada göre ara" aria-label="Ada göre ara">
-      <span class="leg" aria-label="Sütun grupları"><span><i style="background:var(--g1)"></i>Maliyet</span><span><i style="background:var(--g2)"></i>Tıklama</span><span><i style="background:var(--g3)"></i>Instagram</span><span><i style="background:var(--g4)"></i>Video</span></span>
+      <span class="leg" aria-label="Sütun grupları"><span><i style="background:var(--g1)"></i>Maliyet</span><span><i style="background:var(--g2)"></i>Tıklama</span><span><i style="background:var(--g3)"></i>Instagram</span><span><i style="background:var(--g4)"></i>Video</span><span><i style="background:var(--g5)"></i>Aksiyon</span></span>
       <span class="n" id="say"></span>
     </div>
     <div class="scroll"><table id="tb"></table></div>
@@ -277,6 +277,7 @@ const tl = (v, d = 2) => v == null || !isFinite(v) ? '—' : '₺' + v.toLocaleS
 const nf = (v) => v == null || !isFinite(v) ? '—' : Math.round(v).toLocaleString('tr-TR');
 const pc = (v) => v == null || !isFinite(v) ? '—' : '%' + v.toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const sn = (v) => v == null || !isFinite(v) || !v ? '—' : v.toLocaleString('tr-TR', {maximumFractionDigits: 1}) + ' sn';
+const d1 = (v) => v == null || !isFinite(v) ? '—' : v.toLocaleString('tr-TR', {minimumFractionDigits: 1, maximumFractionDigits: 1});
 const dv = (a, b) => b ? a / b : null;
 const tarihTr = (s) => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return d + ' ' + ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'][m - 1] + ' ' + y; };
 document.getElementById('tarih').textContent = tarihTr(V.meta.bas) + ' – ' + tarihTr(V.meta.bit);
@@ -286,11 +287,14 @@ const der = (r) => ({...r, cpm: dv(r.harcama * 1000, r.gosterim), ctr: dv(r.link
   zm: dv(r.harcama, r.ig_profil_ziyaret), tm: dv(r.harcama, r.takip), hook: r.video_3sn ? dv(r.video_3sn * 100, r.gosterim) : null,
   tam: r.video_3sn ? dv(r.izl_p100 * 100, r.video_3sn) : null, izl: r.ort_izleme_sn || null,
   p25: r.izl_p25 != null && r.video_3sn ? dv(r.izl_p25 * 100, r.gosterim) : null, p50: r.izl_p50 != null && r.video_3sn ? dv(r.izl_p50 * 100, r.gosterim) : null,
-  p75: r.izl_p75 != null && r.video_3sn ? dv(r.izl_p75 * 100, r.gosterim) : null, p100: r.video_3sn ? dv(r.izl_p100 * 100, r.gosterim) : null});
+  p75: r.izl_p75 != null && r.video_3sn ? dv(r.izl_p75 * 100, r.gosterim) : null, p100: r.video_3sn ? dv(r.izl_p100 * 100, r.gosterim) : null,
+  // aksiyonlar erişim başına (1.000 kişi): Instagram'ın da kullandığı payda; ziyaretten takibe = profile gelenlerin yüzde kaçı takip etti
+  zt: dv(r.takip * 100, r.ig_profil_ziyaret), tak1k: dv(r.takip * 1000, r.erisim), kay1k: r.kaydetme != null ? dv(r.kaydetme * 1000, r.erisim) : null,
+  pay1k: r.paylasim != null ? dv(r.paylasim * 1000, r.erisim) : null, yor1k: r.yorum != null ? dv(r.yorum * 1000, r.erisim) : null});
 // Reklam setleri iki kitleye indirgenir: adında LGS geçen setler LGS, diğerleri (YKS, TYT) YKS.
 const grupOf = (setAd) => /lgs/i.test(setAd || '') ? 'LGS' : 'YKS';
 const HAM = V.rows.map(der);
-const TOPLA = ['harcama', 'gosterim', 'link_tik', 'ig_profil_ziyaret', 'takip', 'video_3sn', 'izl_p100', 'erisim'];
+const TOPLA = ['harcama', 'gosterim', 'link_tik', 'ig_profil_ziyaret', 'takip', 'video_3sn', 'izl_p100', 'erisim', 'kaydetme', 'paylasim', 'yorum', 'tepki'];
 const GRUP = ['YKS', 'LGS'].map((g) => {
   const xs = HAM.filter((r) => r.t === 's' && grupOf(r.ad) === g);
   const T = {}; TOPLA.forEach((k) => { T[k] = xs.reduce((a, r) => a + (r[k] || 0), 0); });
@@ -312,8 +316,9 @@ const COLS = [
   ['harcama', 'Harcanan tutar', tl, 'g1'], ['gosterim', 'Gösterim', nf, 'g1'], ['cpm', 'CPM (1.000 gösterim)', tl, 'g1'],
   ['link_tik', 'Link tıklaması', nf, 'g2'], ['ctr', 'CTR (link)', pc, 'g2'], ['tbm', 'TBM (link)', tl, 'g2'],
   ['ig_profil_ziyaret', 'Instagram profil ziyareti', nf, 'g3'], ['zm', 'Profil ziyareti başına', tl, 'g3'],
-  ['takip', 'Instagram takibi', nf, 'g3'], ['tm', 'Takip başına maliyet', tl, 'g3'],
+  ['takip', 'Instagram takibi', nf, 'g3'], ['tm', 'Takip başına maliyet', tl, 'g3'], ['zt', 'Ziyaretten takibe', pc, 'g3'],
   ['hook', 'Hook oranı (3 sn)', pc, 'g4'], ['tam', 'Tamamlama', pc, 'g4'], ['izl', 'Ort. izleme süresi', sn, 'g4'],
+  ['tak1k', 'Takip / 1.000 erişim', d1, 'g5'], ['kay1k', 'Kaydetme / 1.000 erişim', d1, 'g5'], ['pay1k', 'Paylaşım / 1.000 erişim', d1, 'g5'], ['yor1k', 'Yorum / 1.000 erişim', d1, 'g5'],
 ];
 const COLS_A = [
   ['harcama', 'Harcanan tutar', tl, 'g1'], ['fb_pay', 'Facebook payı', pc, 'g1'], ['gosterim', 'Gösterim', nf, 'g1'],
@@ -323,7 +328,7 @@ const COLS_A = [
   ['takip', 'Instagram takibi', nf, 'g3'], ['igtm', 'Takip başına (yalnız IG harcaması)', tl, 'g3'],
 ];
 const SUM_A = ['harcama', 'gosterim', 'link_tik', 'video_3sn', 'izl_p25', 'izl_p50', 'izl_p75', 'izl_p100', 'thruplay', 'takip', 'ig_profil_ziyaret'];
-const SUM = ['harcama', 'gosterim', 'link_tik', 'ig_profil_ziyaret', 'takip', 'video_3sn', 'izl_p100'];
+const SUM = ['harcama', 'gosterim', 'link_tik', 'ig_profil_ziyaret', 'takip', 'video_3sn', 'izl_p100', 'erisim', 'kaydetme', 'paylasim', 'yorum'];
 const TABS = [['k', 'Kampanyalar', '<rect x="2" y="3" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 7h8M5 10h5" stroke="currentColor" stroke-width="1.6"/>'],
   ['s', 'Reklam setleri', '<rect x="2" y="2" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="10" y="2" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="2" y="10" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="10" y="10" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/>'],
   ['r', 'Reklamlar', '<rect x="4" y="1.5" width="10" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 6.5l3 2.5-3 2.5z" fill="currentColor"/>']]
@@ -584,6 +589,38 @@ function kiyasMetni() {
     return `- ${set} [${xs[0].grup}]: ${xs.length} reklam, ${ort}. Ucuzdan pahalıya: ${ic}${xs.length === 1 ? '. Setinde başka reklam yok: kıyası aynı kitledeki benzer setlerle, farkını söyleyerek yap.' : ''}`;
   }).join('\n');
 }
+// Aksiyon kıyası: takip/kaydetme/paylaşım/yorum erişim başına (1.000 kişi) ve ziyaretten takibe; taban = yeterli veri olan
+// Always On reklamlarının ORTANCASI (tek bir uç reklam, ör. ücretsiz not teklifi, tabanı bozmasın). Model bunu kendisi hesaplamasın.
+function aksiyonMetni() {
+  const MIN_ERISIM = 3000, MIN_SAYI = 5;
+  const xs = ROWS.filter((r) => r.t === 'r');
+  const yeter = xs.filter((r) => (r.erisim || 0) >= MIN_ERISIM);
+  const ortanca = (a) => { const s = a.filter((v) => v != null && isFinite(v)).sort((x, y) => x - y); if (!s.length) return null; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const M = [['tak1k', 'takip', 'takip'], ['kay1k', 'kaydetme', 'kaydetme'], ['pay1k', 'paylasim', 'paylaşım'], ['yor1k', 'yorum', 'yorum']];
+  // taban kitleye göre ayrı: LGS ile YKS'nin aksiyon düzeyi çok farklı, ortak taban kitle farkını içerik etkisi gibi gösterir
+  const tabanOf = (ys) => { const T = {}; M.forEach(([k]) => { T[k] = ortanca(ys.map((r) => r[k])); });
+    T.zt = ortanca(ys.filter((r) => (r.ig_profil_ziyaret || 0) >= 50).map((r) => r.zt)); T.n = ys.length; return T; };
+  const TG = {LGS: tabanOf(yeter.filter((r) => r.grup === 'LGS')), YKS: tabanOf(yeter.filter((r) => r.grup === 'YKS'))};
+  // yüksek demek için gerçek sayı ≥5; düşük demek için tabana göre BEKLENEN sayı ≥5 (31 bin erişimde 3 takip gerçek bir düşüklüktür)
+  const etiket = (v, t, n, beklenen) => {
+    if (v == null || t == null) return '';
+    if (!t) return n >= MIN_SAYI ? ' (belirgin yüksek)' : '';
+    if (v >= 2 * t) return n >= MIN_SAYI ? ' (belirgin yüksek)' : ' (yüksek ama sayı az)';
+    if (v <= 0.5 * t) return beklenen >= MIN_SAYI ? ' (düşük)' : '';
+    return '';
+  };
+  const taban = ['LGS', 'YKS'].map((g) => { const T = TG[g];
+    return `Taban ${g} (erişimi ${sayi(MIN_ERISIM)}+ olan ${T.n} ${g} reklamının ortancası, 1.000 erişim başına): ` +
+      M.map(([k, , ad]) => `${ad} ${sayi(T[k], 1)}`).join(', ') + `; ziyaretten takibe %${sayi(T.zt, 1)}${T.n < 3 ? ' (taban zayıf: az reklam)' : ''}`; }).join('\n');
+  const satir = xs.slice().sort((a, b) => (b.erisim || 0) - (a.erisim || 0)).map((r) => {
+    if ((r.erisim || 0) < MIN_ERISIM) return `- ${r.ad}: erişim ${sayi(r.erisim)}, aksiyon oranı için az veri`;
+    const T = TG[r.grup] || TG.LGS;
+    const p = M.map(([k, n, ad]) => `${ad} ${sayi(r[k], 1)} [${sayi(r[n] || 0)}]${etiket(r[k], T[k], r[n] || 0, (T[k] || 0) * r.erisim / 1000)}`);
+    const zt = (r.ig_profil_ziyaret || 0) >= 50 ? `; ziyaretten takibe %${sayi(r.zt, 1)}${etiket(r.zt, T.zt, r.takip || 0, (T.zt || 0) * r.ig_profil_ziyaret / 100)} (${sayi(r.ig_profil_ziyaret)} ziyaret → ${sayi(r.takip)} takip)` : '';
+    return `- ${r.ad} [${r.grup}]: erişim ${sayi(r.erisim)}; 1.000 erişimde ${p.join(', ')}${zt}`;
+  });
+  return taban + '\n' + satir.join('\n');
+}
 // Kasım tabanı: yerleşim başına ₺1.000+ harcamalı ve o yerleşimdeki harcamanın %70+'ı TRAFİK kampanyasından gelen kreatifler
 // (etkileşim kampanyası CTR'yi ~0'a çeker, tabanı bozar)
 function kasimTaban() {
@@ -601,6 +638,7 @@ function kasimTaban() {
 const veriMetni = () => `Dönem: ${V.meta.bas} – ${V.meta.bit} (kampanyanın başından bugüne).\n` +
   ['k', 's', 'r'].map((t) => ROWS.filter((r) => r.t === t).map(satirMetni).join('\n')).join('\n\n') +
   `\n\nKIYAS TABANI (aynı asıl reklam setindeki reklamlar; "iyi/kötü" yargısını buna dayandır, kendin genel ortalama hesaplama):\n${kiyasMetni()}` +
+  `\n\nAKSİYON KIYASI (Always On; takip, kaydetme, paylaşım, yorum 1.000 erişim başına, köşeli parantezde ham sayı; etiketler reklamın KENDİ KİTLESİNİN tabanına göre: "belirgin yüksek" = 2 katı+, "düşük" = yarısı ve altı; LGS ile YKS arasındaki fark kitle farkı olabilir, içerik farkı diye okuma; hesaplandı):\n${aksiyonMetni()}` +
   (ARSIV.length ? `\n\nKASIM ARŞİVİ (${window.KASIM.donem}; Always On'dan önceki kampanyalar, ayrı değerlendir):\n` + ARSIV.map(arsivMetni).join('\n') +
     `\n\nKASIM TABANI (Kasım kreatiflerinin ortalaması, yerleşim başına ₺1.000+ harcamalılar; Kasım kreatifini buna göre yargıla):\n${kasimTaban()}` : '');
 const kisaAd = (r) => r.ad.length > 48 ? r.ad.slice(0, 46) + '…' : r.ad;
@@ -608,10 +646,10 @@ const kisaAd = (r) => r.ad.length > 48 ? r.ad.slice(0, 46) + '…' : r.ad;
 const ONERI = {
   yok: [['Çekimden önce', 'h'], ['Yeni video çekeceğim: hangi konu ve hook?'],
     ['Senaryomu kontrol et', 'fill', 'Senaryomu kontrol et.\nKitle (LGS/YKS): \nİlk 3 sn: \nOrtası: \nSonu: '],
-    ['Yayından sonra', 'h'], ['Takip getiren videoların ortak noktası ne?'], ['Hangi reklam bütçeyi boşa harcıyor?'],
+    ['Yayından sonra', 'h'], ['Takip getiren videoların ortak noktası ne?'], ['En çok kaydedilen ve paylaşılan videolar neden öne çıktı?'], ['Hangi reklam bütçeyi boşa harcıyor?'],
     ['Öğren', 'h'], ['Bu kampanyadan ne öğrendik? 3 madde'], ['Bir terimi anlat', 'fill', 'Şu terimi bu kampanyadan bir örnekle anlat: ']],
   r: [['Bu reklam', 'h'], ['Tek cümleyle: bu video iyi gitti mi?'], ['Aynı kitlenin en iyi videosuyla kıyasla'],
-    ['İzleyici nerede bırakıyor olabilir?'], ['Bir dahakine tek bir şeyi değiştirsem ne olmalı?'], ['Bu yapıda 3 yeni hook yaz']],
+    ['İzleyici nerede bırakıyor olabilir?'], ['Neden takip, kaydetme ya da paylaşım getirdi (getirmedi)?'], ['Bir dahakine tek bir şeyi değiştirsem ne olmalı?'], ['Bu yapıda 3 yeni hook yaz']],
   a: [['Bu Kasım kreatifi', 'h'], ['Tek cümleyle: bu video iyi gitti mi?'], ['İzleyici hangi yüzdede bırakıyor?'], ['Facebook ile Instagram\'da farkı ne?'],
     ['Aynı tipteki Kasım videosuyla kıyasla'], ['Always On için bundan ne alabilirim?']],
   s: [['Bu set', 'h'], ['Bu setin en iyisi ve en zayıfı hangisi?'], ['Bu sete eklenecek bir sonraki video ne olmalı?'], ['Bu setten ne öğrendik?']],
