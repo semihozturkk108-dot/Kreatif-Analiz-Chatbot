@@ -284,7 +284,9 @@ document.getElementById('tarih').textContent = tarihTr(V.meta.bas) + ' – ' + t
 // türetilmiş metrikler (toplam satırı için de aynı formül)
 const der = (r) => ({...r, cpm: dv(r.harcama * 1000, r.gosterim), ctr: dv(r.link_tik * 100, r.gosterim), tbm: dv(r.harcama, r.link_tik),
   zm: dv(r.harcama, r.ig_profil_ziyaret), tm: dv(r.harcama, r.takip), hook: r.video_3sn ? dv(r.video_3sn * 100, r.gosterim) : null,
-  tam: r.video_3sn ? dv(r.izl_p100 * 100, r.video_3sn) : null, izl: r.ort_izleme_sn || null});
+  tam: r.video_3sn ? dv(r.izl_p100 * 100, r.video_3sn) : null, izl: r.ort_izleme_sn || null,
+  p25: r.izl_p25 != null && r.video_3sn ? dv(r.izl_p25 * 100, r.gosterim) : null, p50: r.izl_p50 != null && r.video_3sn ? dv(r.izl_p50 * 100, r.gosterim) : null,
+  p75: r.izl_p75 != null && r.video_3sn ? dv(r.izl_p75 * 100, r.gosterim) : null, p100: r.video_3sn ? dv(r.izl_p100 * 100, r.gosterim) : null});
 // Reklam setleri iki kitleye indirgenir: adında LGS geçen setler LGS, diğerleri (YKS, TYT) YKS.
 const grupOf = (setAd) => /lgs/i.test(setAd || '') ? 'LGS' : 'YKS';
 const HAM = V.rows.map(der);
@@ -512,15 +514,45 @@ function baglam(id) {
   B.gec = s.gec; B.mesg = s.mesg; B.ctxGitti = s.ctxGitti; B.ctx = id;
 }
 const sayi = (v, d = 0) => v == null || !isFinite(v) ? 'yok' : v.toLocaleString('tr-TR', {maximumFractionDigits: d});
+// Bırakma noktası: izlenme basamakları (gösterim başına) arasında en çok izleyici kaybedilen aralık, saniyeye ve kart akışına eşlenir.
+// Model bunu kendisi tahmin etmesin diye kodda hesaplanır.
+function birakma(x, kart) {
+  if (!x || x.p25 == null || x.p50 == null) return '';
+  const sure = kart && typeof kart === 'object' ? +kart.sure_sn : null;
+  const b = [['3 sn', 3, x.hook], ['%25', sure ? sure * 0.25 : null, x.p25], ['%50', sure ? sure * 0.5 : null, x.p50],
+    ['%75', sure ? sure * 0.75 : null, x.p75], ['%100', sure, x.p100]].filter((s) => s[2] != null && s[2] > 0);
+  // kısa videoda %25 noktası 3. saniyeden önce gelir: o zaman 3 sn basamağı sıralamayı bozar, atla
+  const st = sure && sure * 0.25 < 3 ? b.filter((s) => s[0] !== '3 sn') : b;
+  const seg = [];
+  for (let i = 1; i < st.length; i++) seg.push({a: st[i - 1], b: st[i], kayip: 1 - st[i][2] / st[i - 1][2], son: i === st.length - 1 && st[i][0] === '%100'});
+  if (!seg.length) return '';
+  const ad = (x) => x[0] === '3 sn' ? '3. sn' : x[1] != null ? `${x[0]} (≈${sayi(x[1], 1)} sn)` : x[0];
+  const akis = (g) => {
+    if (!sure || !Array.isArray(kart.akis) || g.a[1] == null || g.b[1] == null) return '';
+    const ak = kart.akis.filter((k, i) => { const bit = i + 1 < kart.akis.length ? kart.akis[i + 1].t : sure; return k.t < g.b[1] && bit > g.a[1]; });
+    return ak.length ? `; o aralıkta videoda: ${ak.map((k) => `${sayi(k.t, 1)} sn ${k.ne}`).join(' / ')}` : '';
+  };
+  // Tüm basamaklar: kayıp oranı = o basamağa gelenlerden sonrakine ulaşamayanların payı
+  let s = `basamak kayıpları ${seg.map((g) => `${g.a[0]}→${g.b[0]} %${sayi(g.kayip * 100)}`).join(', ')}`;
+  // Son çeyrek (kapanış/takip çağrısı) doğal olarak yüksek kayıp verir: videonun içindeki en büyük kaybı ayrıca ver
+  const ic = seg.filter((g) => !g.son).sort((x, y) => y.kayip - x.kayip)[0];
+  const en = seg.slice().sort((x, y) => y.kayip - x.kayip)[0];
+  if (ic) s += `. Video içindeki en büyük kayıp: ${ad(ic.a)} → ${ad(ic.b)}, kayıp %${sayi(ic.kayip * 100)}${akis(ic)}`;
+  if (en.son && en !== ic) s += `. Son çeyrekteki kayıp (%${sayi(en.kayip * 100)}) daha yüksek ama orası kapanış${akis(en)}`;
+  if (!sure) s += ' (video süresi bilinmiyor: saniyeye eşlenemedi)';
+  return s;
+}
 function satirMetni(r) {
   const p = [`${{k: 'KAMPANYA', s: 'REKLAM SETİ', r: 'REKLAM'}[r.t]}: ${r.ad}${r.meta_ad ? ` (Meta'daki adı: ${r.meta_ad})` : ''}`];
   if (r.t === 'r') p.push(`kitle: ${r.grup}`, `asıl reklam seti: ${r.set}`, `format: ${r.fmt === 'SHARE' ? 'görsel' : 'video'}`);
-  if (r.t === 's') p.push(`birleşik grup; içindeki setler: ${(r.alt || []).join(', ')}`, `açık setlerin günlük bütçesi ₺${sayi(r.bt)}`);
+  if (r.t === 's') p.push(`birleşik grup (yalnız panodaki toplam satırı; farklı teklifli setler dahil olduğu için takipçi başı maliyetini yargıda ya da LGS-YKS kıyasında KULLANMA, KIYAS TABANI'na bak); içindeki setler: ${(r.alt || []).join(', ')}`, `açık setlerin günlük bütçesi ₺${sayi(r.bt)}`);
   p.push(`durum: ${r.on ? 'Yayında' : 'Durduruldu'}`, `harcama ₺${sayi(r.harcama, 2)}`, `gösterim ${sayi(r.gosterim)}`,
     `link tıklaması ${sayi(r.link_tik)}`, `CTR %${sayi(r.ctr, 2)}`, `TBM ₺${sayi(r.tbm, 2)}`, `IG profil ziyareti ${sayi(r.ig_profil_ziyaret)}`,
     `IG takip ${sayi(r.takip)}`, `takipçi başı maliyet ${r.tm == null ? 'yok (takip yok)' : '₺' + sayi(r.tm, 2)}`);
   if (r.hook != null) p.push(`hook oranı %${sayi(r.hook, 1)}`, `tamamlama %${sayi(r.tam, 1)}`, `ort. izleme ${sayi(r.izl, 1)} sn`);
+  if (r.t === 'r' && r.p25 != null) p.push(`izlenme %25/%50/%75/%100 (gösterim başına) %${sayi(r.p25, 1)}/%${sayi(r.p50, 1)}/%${sayi(r.p75, 1)}/%${sayi(r.p100, 1)}`);
   let s = '- ' + p.join(' | ');
+  if (r.t === 'r') { const bk = birakma(r, r.kart); if (bk) s += `\n  Bırakma noktası (hesaplandı): ${bk}`; }
   if (r.t === 'r') {
     s += `\n  Reklam metni: ${(r.metin || '(yok)').replace(/\s+/g, ' ').slice(0, 600)}`;
     s += `\n  Video kartı: ${r.kart ? (typeof r.kart === 'string' ? r.kart : JSON.stringify(r.kart)) : 'YOK — bu videonun içeriği henüz analiz edilmedi, içerik hakkında konuşma.'}`;
@@ -533,6 +565,9 @@ function arsivMetni(r) {
   const pf = (ad, x) => x ? `${ad}: harcama ₺${sayi(x.harcama, 0)}, gösterim ${sayi(x.gosterim)}, CTR ${yz(x.ctr)}, hook ${yz(x.hook)}, izlenme %25/%50/%75/%100 (gösterim başına) ${yz(x.p25)}/${yz(x.p50)}/${yz(x.p75)}/${yz(x.p100)}, ort. izleme ${sayi(x.izl, 1)} sn` + (ad === 'Instagram' ? `, IG takip ${sayi(x.takip)}, takipçi başı (IG harcamasıyla) ${x.igtm == null ? 'yok' : '₺' + sayi(x.igtm, 2)}` : '') : '';
   let s = `- KASIM KREATİFİ: ${r.ad} | kitle: ${r.grup} | Facebook payı %${sayi(r.fb_pay)} | toplam harcama ₺${sayi(r.harcama, 0)} | ThruPlay ${sayi(r.thru)}`;
   s += `\n  ${[pf('Facebook', r.PF.facebook), pf('Instagram', r.PF.instagram)].filter(Boolean).join('\n  ')}`;
+  for (const [ad, x] of [['Facebook', r.PF.facebook], ['Instagram', r.PF.instagram]]) {
+    if (x && x.harcama >= 1000) { const bk = birakma(x, r.kart); if (bk) s += `\n  Bırakma noktası, ${ad} (hesaplandı): ${bk}`; }
+  }
   s += `\n  Kampanyalar: ${r.kampanyalar.map((c) => `${c.kampanya} (${c.hedef}, ₺${sayi(c.harcama, 0)}, Facebook %${c.fb_pay}${c.takip ? ', ' + c.takip + ' takip' : ''}${c.yukleme ? ', ' + c.yukleme + ' yükleme' : ''})`).join('; ')}`;
   s += `\n  Reklam metni: ${(r.metin || '(yok)').replace(/\s+/g, ' ').slice(0, 400)}`;
   s += `\n  Video kartı: ${r.kart ? JSON.stringify(r.kart) : 'YOK — içerik hakkında konuşma.'}`;
