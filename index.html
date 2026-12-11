@@ -711,8 +711,9 @@ async function sor(q) {
   const r = B.ctx && ROWS.find((x) => x.id === B.ctx);
   const gec = B.gec, mesg = B.mesg;  // reklam değişirse cevap kendi sohbetine yazılır
   let icerik = q, img = null;
-  const ctxNot = r && B.ctxGitti !== r.id ? `[Kullanıcı tabloda şunu seçti: ${r.t === 's' ? 'reklam seti' : r.t === 'a' ? 'KASIM ARŞİVİ kreatifi (geçmiş kampanya; Facebook payı %' + sayi(r.fb_pay) + ')' : 'reklam'} "${r.ad}"${r.t === 'r' ? ` (set: ${r.set})` : ''}. Soru bununla ilgili.${r.img && B.imgOk ? ' Ekte bu reklamın kapak görseli (ilk kare/küçük resim) var; yalnızca kapakta görüneni anlat.' : ''}]\n` : '';
-  if (r && B.ctxGitti !== r.id && r.img && B.imgOk) img = await blobFrom(r.img);
+  // görsel önce indirilir: indirilemezse modele "ekte görsel var" denmez (yoksa model "görsel görünmüyor" diye cevaba satır ekliyor)
+  if (r && B.ctxGitti !== r.id && r.img && B.imgOk) { img = await blobFrom(r.img); if (img && !/^image\//.test(img.type || '')) img = null; }
+  const ctxNot = r && B.ctxGitti !== r.id ? `[Kullanıcı tabloda şunu seçti: ${r.t === 's' ? 'reklam seti' : r.t === 'a' ? 'KASIM ARŞİVİ kreatifi (geçmiş kampanya; Facebook payı %' + sayi(r.fb_pay) + ')' : 'reklam'} "${r.ad}"${r.t === 'r' ? ` (set: ${r.set})` : ''}. Soru bununla ilgili.${img ? ' Ekte bu reklamın kapak görseli (ilk kare/küçük resim) var; yalnızca kapakta görüneni anlat.' : ' Kapak görseli eklenmedi; görselden söz etme.'}]\n` : '';
   if (r) B.ctxGitti = r.id;
   if (!gec.length) icerik = `${BOT_KURALLAR}\n\nVERİ (Meta reklam yöneticisinden; tek doğru kaynak bu):\n${veriMetni()}\n\n` +
     (D.db ? `EKİP DEFTERİ (ekibin onayladığı öğrenimler):\n${defterMetni()}\n\n` : '') + `${ctxNot}KULLANICININ SORUSU: ${q}`;
