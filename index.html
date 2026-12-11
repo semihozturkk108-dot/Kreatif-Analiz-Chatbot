@@ -262,6 +262,7 @@ body.botacik .wrap{margin-inline-end:min(460px,100vw)}
 .m.a .sec::before{content:"Sonraki adım";letter-spacing:0;text-transform:none;font-size:12px;font-weight:600}
 .m.a .sec button{border-radius:10px;background:color-mix(in srgb,var(--acc) 7%,var(--pan))}
 .m.u{border-radius:14px 14px 4px 14px;padding:9px 13px;max-width:85%}
+.dus{display:inline-flex;align-items:center;gap:10px;color:var(--mut);font-size:13.5px}
 .yaz{display:inline-flex;gap:5px;padding:4px 0}
 .yaz i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:yz 1.1s infinite ease-in-out}
 .yaz i:nth-child(2){animation-delay:.15s}.yaz i:nth-child(3){animation-delay:.3s}
@@ -851,7 +852,7 @@ function ton(oz) {
 const vurgu = (h) => h.replace(/<p>([^]*?)(Sezgim|Dikkat):\s*([^]*?)<\/p>/g, (m, on, tur, son) =>
   (on.trim() ? `<p>${on.trim()}</p>` : '') + `<p class="${tur === 'Sezgim' ? 'sz' : 'dk'}"><span class="lb">${tur === 'Sezgim' ? 'Sezgi' : 'Dikkat'}</span>${son}</p>`);
 function cevapHtml(x, son) {
-  if (!x.ham && !x.akis) return x.h || '<span class="yaz" aria-label="Düşünüyor"><i></i><i></i><i></i></span>';
+  if (!x.ham && (!x.akis || /^(thinking|düşünüyor)/i.test(x.akis.trim()))) return x.h || `<span class="dus"><span class="yaz" aria-hidden="true"><i></i><i></i><i></i></span>${esc(x.durum || 'Düşünüyor')}…</span>`;
   const p = parcala(x.ham || x.akis);
   return `<p class="oz">${md(p.oz).replace(/^<p>|<\/p>$/g, '')}</p>${p.gov ? vurgu(md(p.gov)) : ''}` +
     (p.det ? `<details class="dt"><summary>Neden?</summary>${vurgu(md(p.det))}</details>` : '') + (x.ek || '') +
@@ -880,6 +881,55 @@ function ac(id) {
 }
 function kapa() { $('bot').classList.remove('acik'); $('bot').setAttribute('aria-hidden', 'true'); document.body.classList.remove('botacik'); }
 async function blobFrom(dataUrl) { try { return await (await fetch(dataUrl)).blob(); } catch (e) { return null; } }
+// ---- Videoya bakma: model gerektiğinde (kart yetmiyorsa) bu araçla videodan kare çıkarıp yeniden inceler ----
+// Kareler tarayıcıda <video> + canvas ile çıkarılır (videolar panoyla aynı yerde: v/*.mp4), ayrı bir Claude çağrısı kareleri betimler.
+function kareCikar(src, saniyeler) {
+  return new Promise((coz, red) => {
+    const v = document.createElement('video'), cv = document.createElement('canvas'), out = [];
+    v.muted = true; v.preload = 'auto'; v.playsInline = true; v.src = src;
+    const zaman = setTimeout(() => { v.src = ''; red(new Error('video yüklenemedi')); }, 25000);
+    let i = 0, ts = [];
+    const sonraki = () => { if (i >= ts.length) { clearTimeout(zaman); v.src = ''; coz(out); return; } v.currentTime = ts[i]; };
+    v.addEventListener('loadedmetadata', () => { ts = saniyeler.map((s) => Math.max(0, Math.min(s, v.duration - 0.05))); sonraki(); });
+    v.addEventListener('seeked', () => {
+      const w = 360, h = Math.round(w * v.videoHeight / v.videoWidth); cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(v, 0, 0, w, h);
+      cv.toBlob((b) => { if (b) out.push({t: ts[i], b}); i++; sonraki(); }, 'image/jpeg', 0.8);
+    });
+    v.addEventListener('error', () => { clearTimeout(zaman); red(new Error('video açılamadı')); });
+  });
+}
+const adBul = (ad) => { const a = String(ad || '').toLocaleLowerCase('tr-TR').trim(); const xs = ROWS.filter((r) => r.vid && (r.t === 'r' || r.t === 'a'));
+  return xs.find((r) => r.ad.toLocaleLowerCase('tr-TR') === a) || xs.find((r) => r.ad.toLocaleLowerCase('tr-TR').includes(a) || a.includes(r.ad.toLocaleLowerCase('tr-TR'))); };
+const VIDEO_ONB = new Map();  // aynı reklam + saniye + soru tekrar incelenmez (sayfa açık kaldıkça)
+function videoAraci(cvp) {
+  return {
+    name: 'videoya_bak',
+    description: 'Bir reklamın videosundan belirli saniyeler arasında kareler çıkarır ve görsel olarak inceler; karelerde görüneni (sahne, kişi, yüz ifadesi, ekrandaki yazı, kurgu, renk) metin olarak döndürür. Video kartında olmayan görsel bir ayrıntı soruyu cevaplamak için gerekiyorsa kullan (ör. hook kıyası, ilk kare, ekrandaki yazı, neden izletti/izletmedi). Birden çok videoyu kıyaslıyorsan her biri için ayrı çağır. Bir cevapta en fazla 4 çağrı.',
+    inputSchema: {type: 'object', properties: {
+      reklam: {type: 'string', description: 'Panodaki reklam adı (VERİ\'deki gibi)'},
+      baslangic_sn: {type: 'number', description: 'Başlangıç saniyesi, ör. 0'},
+      bitis_sn: {type: 'number', description: 'Bitiş saniyesi, ör. 3'},
+      neye_bak: {type: 'string', description: 'Karelerde neye bakılacağı, tek cümle'}}, required: ['reklam', 'neye_bak']},
+    async execute(inp) {
+      const r = adBul(inp.reklam);
+      if (!r) throw new Error('Bu adla videosu olan reklam yok: ' + inp.reklam);
+      if (!B.imgOk) throw new Error('Bu görünümde görsel gönderilemiyor');
+      const a = Math.max(0, +inp.baslangic_sn || 0), b = Math.max(a + 0.5, +inp.bitis_sn || a + 3);
+      const ts = [0, 1, 2, 3].map((k) => +(a + (b - a) * k / 3).toFixed(1));
+      const anah = `${r.id}|${a}|${b}|${inp.neye_bak}`;
+      if (VIDEO_ONB.has(anah)) return VIDEO_ONB.get(anah);
+      cvp.durum = `Videoya bakıyor: ${kisaAd(r)}, ${sayi(a, 1)}–${sayi(b, 1)}. sn`; ciz();
+      const kr = await kareCikar(r.vid, ts);
+      if (!kr.length) throw new Error('Kare çıkarılamadı');
+      const res = await B.sample(`Bunlar "${r.ad}" reklam videosundan sırayla ${kr.map((k) => sayi(k.t, 1) + '. sn').join(', ')} kareleri. Şuna bak: ${inp.neye_bak}\nYalnız karelerde gerçekten görüneni yaz; ses ("sessizce", "konuşuyor") ve karelerin arasını bilemezsin, tahmin etme. Ekrandaki yazıları aynen aktar. Türkçe, en fazla 90 kelime.`,
+        {images: kr.map((k) => k.b), modelTier: 'default', signal: B.ab && B.ab.signal});
+      cvp.durum = 'Düşünüyor'; ciz();
+      const sonuc = {reklam: r.ad, kareler_sn: kr.map((k) => k.t), gozlem: res.text};
+      VIDEO_ONB.set(anah, sonuc); return sonuc;
+    }
+  };
+}
 async function sor(q) {
   q = (q || '').trim(); if (!q || B.ab || !B.sample) return;
   const r = B.ctx && ROWS.find((x) => x.id === B.ctx);
@@ -888,15 +938,18 @@ async function sor(q) {
   // görsel önce indirilir: indirilemezse modele "ekte görsel var" denmez (yoksa model "görsel görünmüyor" diye cevaba satır ekliyor)
   if (r && B.ctxGitti !== r.id && r.img && B.imgOk) { img = await blobFrom(r.img); if (img && !/^image\//.test(img.type || '')) img = null; }
   const ctxNot = r && B.ctxGitti !== r.id ? `[Kullanıcı tabloda şunu seçti: ${r.t === 's' ? 'reklam seti' : r.t === 'a' ? 'KASIM ARŞİVİ kreatifi (geçmiş kampanya; Facebook payı %' + sayi(r.fb_pay) + ')' : 'reklam'} "${r.ad}"${r.t === 'r' ? ` (set: ${r.set})` : ''}. Soru bununla ilgili.${img ? ' Ekte bu reklamın kapak görseli (ilk kare/küçük resim) var; yalnızca kapakta görüneni anlat.' : ' Kapak görseli eklenmedi; görselden söz etme.'}]\n` : '';
+  // her turda seçili reklamı hatırlat ("bu video" = seçili reklam; model önceki turlarda adı geçen başka reklama kaymasın)
+  const hatir = r && B.ctxGitti === r.id ? `[Seçili reklam hâlâ: "${r.ad}". "Bu video/bu reklam" bunu kasteder.]\n` : '';
   if (r) B.ctxGitti = r.id;
   if (!gec.length) icerik = `${BOT_KURALLAR}\n\nVERİ (Meta reklam yöneticisinden; tek doğru kaynak bu):\n${veriMetni()}\n\n` +
     (D.db ? `EKİP DEFTERİ (ekibin onayladığı öğrenimler):\n${defterMetni()}\n\n` : '') + `${ctxNot}KULLANICININ SORUSU: ${q}`;
-  else icerik = `${ctxNot}${q}`;
+  else icerik = `${ctxNot}${hatir}${q}`;
   gec.push({role: 'user', content: icerik});
-  mesg.push({r: 'u', t: q}); const cvp = {r: 'a', h: ''}; mesg.push(cvp);
+  mesg.push({r: 'u', t: q}); const cvp = {r: 'a', h: '', durum: 'Düşünüyor'}; mesg.push(cvp);
   B.ab = new AbortController(); ciz();
   try {
     const opts = {signal: B.ab.signal, cache: false, modelTier: 'default', onText: ({text}) => { cvp.akis = text; ciz(); }};
+    if (B.imgOk) opts.tools = [videoAraci(cvp)];
     if (img) opts.images = [img];
     const res = await B.sample(gec, opts);
     cvp.ham = res.text;
@@ -913,6 +966,7 @@ async function sor(q) {
   } finally { B.ab = null; ciz(); }
 }
 window.botVeri = veriMetni;
+window.botKare = (ad, ts) => { const r = adBul(ad); return r ? kareCikar(r.vid, ts) : Promise.reject(new Error('yok')); };  // denetim için
 window.botAc = ac;  // denetim için: botun gördüğü veri metni
 $('botAc').addEventListener('click', () => ac());
 $('botKapa').addEventListener('click', kapa);
