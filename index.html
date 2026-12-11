@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trafik Always On · kreatif performansı</title>
+<meta name="claude:search" content="Reklam yöneticisi düzeninde bir performans tablosu: kampanyadan reklam setine, oradan reklamlara tıklayarak inilir. Reklam satırlarında solda küçük dikey önizleme, sağda harcama, tıklama, profil ziyareti, takip ve video izlenme sütunları var. Sütun başlığına tıklayınca sıralanır, durum Yayında ya da Durduruldu olarak gösterilir. Sağdan açılan bir kreatif asistanı tablodaki rakamlara bakarak soruları sade dille yanıtlar, video fikri ve hook önerir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: iş aracı, sakin ve yoğun; reklam yöneticisi alışkanlığı.
+   IDEA: reklam yöneticisinin tablo ekranı — sekmeler, seçimle inme, toplam satırı.
+   PICTURE: tablonun kendisi; reklamlarda küçük dikey önizleme.
+   COLOUR/TYPE: ilk palet (açık gri / koyu gri, mavi seçim, yeşil-gri durum); yalnız aynı renklerin ton katmanları eklendi; Roboto.
+   LAYOUT: üst çubuk, sekmeler, araç satırı, yatay kayan tablo, yapışkan ad sütunu. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f0f2f5,#18191a);--pan:light-dark(#fff,#242526);--pan2:light-dark(#f7f8fa,#2a2b2d);--ink:light-dark(#1c2b33,#e4e6eb);--mut:light-dark(#65676b,#b0b3b8);
+--ln:light-dark(#dadde1,#3a3b3c);--hd:light-dark(#f5f6f7,#2d2e30);--acc:light-dark(#0a66d6,#4d9bff);--acc2:light-dark(#3b86f0,#7ab4ff);
+--accb:light-dark(#e7f0fd,#1d3150);--grad:linear-gradient(135deg,var(--acc),var(--acc2));
+--ok:light-dark(#2e7d32,#5fd068);--okb:light-dark(#e6f4ea,#1f3a24);--off:light-dark(#8a8d91,#8a8d91);--tot:light-dark(#f7f8fa,#202122);
+--g1:light-dark(#08479a,#b7d3ff);--g2:light-dark(#0a66d6,#7ab4ff);--g3:light-dark(#4d8ff0,#4d9bff);--g4:light-dark(#a9c8f5,#2c5fa8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Roboto,system-ui,Arial,sans-serif;overflow-x:clip}
+.top{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:12px max(2vw,12px);background:var(--pan);border-bottom:1px solid var(--ln)}
+.top h1{font-size:18px;font-weight:700;margin:0}
+.top .tr{margin-inline-start:auto;display:flex;gap:8px;align-items:center;color:var(--mut);font-size:13px}
+.date{border:1px solid var(--ln);border-radius:6px;padding:6px 10px;background:var(--pan);color:var(--ink);white-space:nowrap}
+.wrap{padding:12px max(2vw,12px) 32px}
+.box{background:var(--pan);border:1px solid var(--ln);border-radius:8px;overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--ln);overflow-x:auto}
+.tab{flex:1 1 0;min-width:170px;display:flex;align-items:center;gap:8px;padding:12px 16px;border:0;border-inline-end:1px solid var(--ln);background:var(--hd);color:var(--ink);font:500 14px Roboto,sans-serif;cursor:pointer;text-align:start;min-height:48px}
+.tab:last-child{border-inline-end:0}
+.tab[aria-selected=true]{background:var(--pan);color:var(--acc);box-shadow:inset 0 -3px 0 var(--acc)}
+.tab svg{flex:none}
+.chip{display:inline-flex;align-items:center;gap:4px;margin-inline-start:auto;background:var(--accb);color:var(--acc);border-radius:12px;padding:2px 4px 2px 10px;font-size:12px;white-space:nowrap;max-width:60%}
+.chip span{overflow:hidden;text-overflow:ellipsis}
+.chip b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font-weight:700;cursor:pointer}
+.chip b:hover{background:var(--acc);color:#fff}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--ln)}
+.tools input[type=search]{font:16px Roboto,sans-serif;padding:7px 10px;border:1px solid var(--ln);border-radius:6px;background:var(--pan);color:var(--ink);width:min(280px,100%)}
+.seg{display:inline-flex;border:1px solid var(--ln);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--pan);color:var(--ink);font:500 13px Roboto,sans-serif;padding:8px 12px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--accb);color:var(--acc)}
+.tools .n{margin-inline-start:auto;color:var(--mut);font-size:13px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.scroll{overflow:auto;max-height:calc(100vh - 210px)}
+table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+th,td{padding:8px 12px;border-bottom:1px solid var(--ln);border-inline-end:1px solid var(--ln);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;vertical-align:middle;background:var(--pan)}
+th{position:sticky;top:0;z-index:2;background:var(--hd);font-weight:500;font-size:12.5px;color:var(--mut);cursor:pointer;user-select:none;vertical-align:bottom;white-space:normal;min-width:96px;max-width:120px}
+th.sel{color:var(--ink)}
+th .ar{color:var(--acc);margin-inline-start:2px}
+th.l,td.l{text-align:left}
+.cb{position:sticky;left:0;z-index:1;width:44px;min-width:44px;max-width:44px;text-align:center;padding-inline:4px}
+.cb input{width:18px;height:18px;accent-color:var(--acc);cursor:pointer;margin:0;vertical-align:middle}
+.cb input:disabled{cursor:default;opacity:.35}
+tr.sec td{background:var(--accb)}
+.lnk{all:unset;color:var(--acc);font-weight:500;cursor:pointer;margin-inline-start:10px;padding:6px 2px}
+.lnk:hover{text-decoration:underline}.lnk:focus-visible{outline:2px solid var(--acc)}
+.c0{position:sticky;left:44px;z-index:1;width:70px;min-width:70px;max-width:70px;text-align:center;padding-inline:6px}
+.c1{position:sticky;left:114px;z-index:1;min-width:300px;max-width:360px;white-space:normal;text-align:left;box-shadow:2px 0 0 var(--ln)}
+th.cb,th.c0,th.c1{z-index:3}
+tr:hover td{background:light-dark(#f5f8fc,#2b2c2e)}
+tr.tot td{background:var(--tot);font-weight:700;border-top:2px solid var(--ink);position:sticky;bottom:0}
+.tg{display:inline-block;width:34px;height:20px;border-radius:10px;background:var(--off);position:relative;vertical-align:middle}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.tg.on{background:var(--acc)}.tg.on::after{left:16px}
+.nm{display:flex;gap:10px;align-items:center}
+.th{flex:none;width:45px;height:80px;border-radius:4px;overflow:hidden;background:var(--hd);border:1px solid var(--ln);position:relative;cursor:zoom-in}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+button.th{padding:0;cursor:pointer;display:block}
+button.th:hover{outline:2px solid var(--acc);outline-offset:1px}
+.play{position:absolute;inset:0;margin:auto;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.55)}
+.play::after{content:"";position:absolute;left:8px;top:6px;border-left:8px solid #fff;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.kart{border:0;padding:0;border-radius:16px;background:var(--pan);color:var(--ink);width:min(860px,94vw);max-height:92vh;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.kart::backdrop{background:rgba(10,14,22,.62)}
+.kk{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr)}
+.km{background:#0d0d0f;position:relative;display:grid;place-items:center;aspect-ratio:9/16;max-height:92vh}
+.km.g45{aspect-ratio:4/5}
+.km img,.km video{width:100%;height:100%;object-fit:contain;display:block}
+.km .yok{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.66);color:#fff;font-size:12px;padding:7px 10px;border-radius:8px;text-align:center}
+.kb{padding:18px 20px;display:flex;flex-direction:column;gap:12px;overflow:auto;max-height:92vh}
+.kh{display:flex;gap:10px;align-items:flex-start}.kh>div{flex:1}
+.kh h2{font-size:18px;line-height:1.3;margin:0 0 4px}
+.kh .sub{color:var(--mut);font-size:13px}
+.kx{border:0;background:var(--hd);color:var(--ink);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:14px;flex:none}
+.kb .st{align-self:flex-start}
+.kg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.kg div{background:var(--pan2);border:1px solid var(--ln);border-radius:10px;padding:9px 11px;display:grid;gap:2px}
+.kg div.one{background:color-mix(in srgb,var(--acc) 8%,var(--pan));border-color:color-mix(in srgb,var(--acc) 25%,var(--ln))}
+.kg span{font-size:12px;color:var(--mut)}.kg b{font-size:17px;font-variant-numeric:tabular-nums}
+.kt summary{cursor:pointer;color:var(--acc);font-weight:500;font-size:13px}
+.kt p{white-space:pre-line;font-size:13px;line-height:1.55;color:var(--ink);margin:8px 0 0;max-height:180px;overflow:auto}
+.ka{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.ka a{color:var(--acc);font-size:13px;font-weight:500;text-decoration:none}.ka a:hover{text-decoration:underline}
+.kn{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:10px;border-top:1px solid var(--ln);color:var(--mut);font-size:13px}
+.kn button{border:1px solid var(--ln);background:var(--pan);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer;font:500 13px Roboto,sans-serif;min-height:36px}
+.kn button:disabled{opacity:.4;cursor:default}
+@media(max-width:700px){.kk{grid-template-columns:1fr}.km{max-height:58vh;aspect-ratio:auto;height:58vh}.km.g45{height:auto;aspect-ratio:4/5}}
+.nt{display:grid;gap:3px}
+.nt a.go,.nt button.go{all:unset;color:var(--acc);font-weight:500;cursor:pointer;line-height:1.3}
+.nt a.go:hover,.nt button.go:hover{text-decoration:underline}
+.nt .sub{color:var(--mut);font-size:12px}
+.nt .lk{font-size:12px;color:var(--acc);text-decoration:none}
+.nt .lk:hover{text-decoration:underline}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.st i{width:8px;height:8px;border-radius:50%;background:var(--off)}
+.st.on{color:var(--ok)}.st.on i{background:var(--ok)}
+.st.off{color:var(--mut)}
+td .s2{display:block;color:var(--mut);font-size:11.5px;font-weight:400}
+.empty{padding:40px;text-align:center;color:var(--mut)}
+.foot{color:var(--mut);font-size:12px;margin-top:10px;line-height:1.6}
+@media(max-width:600px){.c1{min-width:210px}.th{width:36px;height:64px}.tab{min-width:140px;padding:10px}.top .tr{margin-inline-start:0}}
+@media(prefers-reduced-motion:reduce){.tg::after{transition:none}.bot{transition:none}}
+/* kreatif asistanı */
+.abtn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:6px;background:var(--acc);color:#fff;font:500 14px Roboto,sans-serif;padding:8px 14px;cursor:pointer;min-height:36px}
+.abtn:hover{filter:brightness(1.08)}.abtn[hidden]{display:none}
+.nt .ask{all:unset;font-size:12px;color:var(--mut);cursor:pointer;display:inline-flex;gap:4px;align-items:center}
+.nt .ask:hover{color:var(--acc);text-decoration:underline}
+.nt .row2{display:flex;gap:12px;flex-wrap:wrap}
+body.botacik .wrap{margin-inline-end:min(440px,100vw)}
+.bot{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:var(--pan);border-inline-start:1px solid var(--ln);box-shadow:-8px 0 24px rgba(0,0,0,.12);z-index:30;display:flex;flex-direction:column;transform:translateX(105%);transition:transform .2s}
+.bot.acik{transform:none}
+.bh{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--ln)}
+.bh b{font-size:15px}.bh .sp{flex:1}
+.bh button{border:0;background:none;color:var(--mut);font:500 13px Roboto,sans-serif;cursor:pointer;padding:8px;border-radius:6px;min-height:36px}
+.bh button:hover{background:var(--hd);color:var(--ink)}
+.bctx{margin:10px 14px 0;padding:8px 10px;border-radius:8px;background:var(--accb);color:var(--ink);font-size:13px;display:flex;gap:8px;align-items:center}
+.bctx img{width:27px;height:48px;object-fit:cover;border-radius:3px;flex:none}
+.bctx span{flex:1}.bctx button{all:unset;cursor:pointer;font-weight:700;color:var(--acc);padding:4px 6px}
+.bmsg{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:92%;padding:10px 12px;border-radius:10px;line-height:1.5;font-size:14px;overflow-wrap:anywhere}
+.m.u{align-self:flex-end;background:var(--acc);color:#fff;border-bottom-right-radius:3px}
+.m.a{align-self:flex-start;background:var(--hd);border-bottom-left-radius:3px}
+.m.a ul,.m.a ol{margin:6px 0;padding-inline-start:20px}.m.a li{margin:3px 0}.m.a p{margin:0 0 6px}.m.a p:last-child{margin:0}
+.m.e{align-self:stretch;background:light-dark(#fdecea,#3a1f1f);color:light-dark(#8a1c12,#ffb4a9);font-size:13px}
+.bintro{color:var(--mut);font-size:13px;line-height:1.5}
+.bpre{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}
+.bpre button{border:1px solid var(--ln);background:var(--pan);color:var(--ink);border-radius:16px;padding:7px 12px;font:13px Roboto,sans-serif;cursor:pointer;text-align:start;min-height:34px}
+.bpre button:hover{border-color:var(--acc);color:var(--acc)}
+.bin{display:flex;gap:8px;padding:10px 14px 14px;border-top:1px solid var(--ln)}
+.bin textarea{flex:1;resize:none;font:16px/1.4 Roboto,sans-serif;padding:9px 10px;border:1px solid var(--ln);border-radius:8px;background:var(--pan);color:var(--ink);max-height:140px}
+.bin button{border:0;border-radius:8px;background:var(--acc);color:#fff;font:500 14px Roboto,sans-serif;padding:0 14px;cursor:pointer;min-width:64px}
+.bin button:disabled{opacity:.5;cursor:default}
+.bh button[aria-pressed=true]{background:var(--accb);color:var(--acc)}.bh button[hidden],.bdef[hidden],.bmsg[hidden]{display:none}
+.bpre .bg{width:100%;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin-top:4px}
+.bpre button.fill{border-style:dashed}
+.ogr{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--pan);border:1px solid color-mix(in srgb,var(--acc) 30%,var(--ln));font-size:13px}
+.ogr b{color:var(--acc)}.ogr .ob{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.ogr button,.bdef button{border:1px solid var(--ln);background:var(--pan);color:var(--ink);border-radius:6px;font:500 12.5px Roboto,sans-serif;padding:6px 10px;cursor:pointer;min-height:32px}
+.ogr button.p,.bdef button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.ogr textarea,.bdef textarea{width:100%;box-sizing:border-box;font:14px/1.4 Roboto,sans-serif;padding:7px 8px;border:1px solid var(--ln);border-radius:6px;background:var(--pan);color:var(--ink);resize:vertical;margin-top:6px}
+.ogr select,.bdef select{font:13px Roboto,sans-serif;padding:5px;border:1px solid var(--ln);border-radius:6px;background:var(--pan);color:var(--ink)}
+.bdef{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.bdef .di{padding:10px 12px;border-radius:10px;background:var(--hd);font-size:13.5px;line-height:1.45}
+.bdef .di .dm{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:12px;color:var(--mut);flex-wrap:wrap}
+.bdef .gv{font-weight:700;padding:1px 7px;border-radius:999px;font-size:11px;background:var(--accb);color:var(--acc)}
+.bdef .gv.erken{background:color-mix(in srgb,var(--off) 20%,transparent);color:var(--mut)}
+.bdef .gv.guclu{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.bdef .sil{margin-inline-start:auto;border:0;background:none;color:var(--mut);padding:4px 6px;min-height:0}
+.m.a .oz{font-size:15.5px;line-height:1.4;font-weight:700;margin:0 0 4px;color:var(--ink)}
+.m.a .oz:only-child{margin:0}
+.m.a .dt{margin-top:6px;font-size:13px;color:var(--mut)}
+.m.a .dt summary{cursor:pointer;color:var(--acc);font-weight:600;list-style:none;display:inline-flex;align-items:center;gap:4px;min-height:28px}
+.m.a .dt summary::-webkit-details-marker{display:none}
+.m.a .dt summary::after{content:"";width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translateY(-2px)}
+.m.a .dt[open] summary::after{transform:rotate(-135deg)}
+.m.a .dt[open]{color:var(--ink)}
+.m.a .sec{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.m.a .sec button{border:1px solid var(--acc);background:var(--pan);color:var(--acc);border-radius:16px;padding:6px 12px;font:500 13px Roboto,sans-serif;cursor:pointer;min-height:32px;text-align:start}
+.m.a .sec button:hover{background:var(--acc);color:#fff}
+.bnote{font-size:11.5px;color:var(--mut);padding:0 14px 10px}
+@media(max-width:900px){body.botacik .wrap{margin-inline-end:0}}
+/* ---- ton zenginleştirme (palet aynı) ---- */
+body{background:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--acc) 7%,transparent),transparent 34rem),var(--bg) fixed}
+.top{background:color-mix(in srgb,var(--pan) 82%,transparent);backdrop-filter:blur(14px);position:sticky;top:0;z-index:10}
+.top h1{display:flex;align-items:center;gap:10px}
+.top h1::before{content:"";width:26px;height:26px;border-radius:8px;background:var(--grad);box-shadow:0 4px 14px color-mix(in srgb,var(--acc) 35%,transparent)}
+.date{border-radius:999px;background:var(--pan2)}
+.box{border-radius:16px;box-shadow:0 18px 50px light-dark(rgba(30,60,120,.10),rgba(0,0,0,.35))}
+.tab{background:var(--pan2);color:var(--mut)}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected=true]{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 10%,var(--pan)),var(--pan));color:var(--acc);box-shadow:none;position:relative}
+.tab[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--grad)}
+.chip{background:color-mix(in srgb,var(--acc) 16%,transparent);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent)}
+.chip b:hover{background:var(--grad)}
+.tools input[type=search],.seg{border-radius:10px}
+.seg button[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 15%,var(--pan));color:var(--acc)}
+th{background:var(--hd)}
+th.g1{box-shadow:inset 0 3px 0 var(--g1)}th.g2{box-shadow:inset 0 3px 0 var(--g2)}th.g3{box-shadow:inset 0 3px 0 var(--g3)}th.g4{box-shadow:inset 0 3px 0 var(--g4)}
+th.sel{color:var(--acc)}
+tr:hover td{background:color-mix(in srgb,var(--acc) 6%,var(--pan))}
+tr.sec td{background:color-mix(in srgb,var(--acc) 14%,var(--pan))}
+tr.tot td{background:color-mix(in srgb,var(--acc) 7%,var(--pan));border-top:2px solid color-mix(in srgb,var(--acc) 55%,var(--ln))}
+.tg.on{background:var(--grad)}
+.st{padding:3px 10px;border-radius:999px;border:1px solid transparent;font-weight:500;font-size:12.5px}
+.st.on{background:color-mix(in srgb,var(--ok) 12%,transparent);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
+.st.off{background:color-mix(in srgb,var(--off) 14%,transparent);border-color:color-mix(in srgb,var(--off) 28%,transparent)}
+.th{border-radius:6px;box-shadow:0 3px 10px light-dark(rgba(30,60,120,.15),rgba(0,0,0,.4))}
+.nt button.go{color:var(--acc)}
+.abtn{background:var(--grad);color:#fff;border-radius:10px;font-weight:700;box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 30%,transparent)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-inline-start:4px;color:var(--mut);font-size:12px}
+.leg span{display:inline-flex;align-items:center;gap:6px}.leg i{width:14px;height:3px;border-radius:2px}
+.bot{background:var(--pan)}
+.bh b{display:flex;align-items:center;gap:8px}.bh b::before{content:"";width:20px;height:20px;border-radius:6px;background:var(--grad)}
+.bh{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 9%,var(--pan)),var(--pan))}
+.bctx{background:color-mix(in srgb,var(--acc) 13%,var(--pan));border:1px solid color-mix(in srgb,var(--acc) 28%,transparent)}
+.m.u{background:var(--grad);color:#fff}
+.m.a{background:var(--pan2);border:1px solid var(--ln)}
+.m.a b{color:var(--acc)}
+.bpre button{border-radius:999px;background:var(--pan2)}
+.bpre button:hover{border-color:var(--acc);color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--pan))}
+.bin textarea{border-radius:12px;background:var(--pan2)}
+.bin textarea:focus{outline:2px solid var(--acc);outline-offset:0}
+.seg.dur[hidden]{display:none}
+.seg.dur{border:1px solid color-mix(in srgb,var(--acc) 35%,var(--ln));border-radius:10px;padding:3px;gap:3px;background:var(--pan2)}
+.seg.dur button{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:500;padding:8px 14px;border-radius:7px;min-height:40px;background:transparent}
+.seg.dur button:hover{background:color-mix(in srgb,var(--acc) 8%,var(--pan))}
+.seg.dur button[aria-pressed=true]{background:var(--acc);color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--acc) 35%,transparent)}
+.seg.dur .d{width:9px;height:9px;border-radius:50%;background:var(--off)}.seg.dur .d.on{background:var(--ok)}
+.seg.dur button[aria-pressed=true] .d{box-shadow:0 0 0 2px #fff}
+.seg.dur .c{min-width:22px;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--ink) 9%,transparent);text-align:center}
+.seg.dur button[aria-pressed=true] .c{background:rgba(255,255,255,.25)}
+.gr{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:4px;margin-inline-end:4px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+.pt{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0 4px}
+.pt th,.pt td{padding:6px 8px;border-bottom:1px solid var(--ln);text-align:end;font-variant-numeric:tabular-nums}
+.pt thead th{font-size:12px;color:var(--mut);font-weight:600}
+.pt tbody th{text-align:start;font-weight:500;color:var(--mut)}
+.pt .na{color:var(--mut);font-size:11.5px}
+.pnot{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:var(--accb);font-size:13px;line-height:1.45}
+.kl{margin:6px 0 0;padding-inline-start:18px;font-size:13px}.kl li{margin:4px 0}.kl .sub{display:block}
+.gr.LGS{background:color-mix(in srgb,var(--acc) 28%,transparent)}
+.bin button{background:var(--grad);color:#fff;border-radius:12px;font-weight:700}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Trafik Kampanyası - Always On</h1>
+  <div class="tr"><span>Kreatif performansı</span><span class="date" id="tarih">—</span><button class="abtn" id="botAc" hidden><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6A1.5 1.5 0 0 1 12.5 11H7l-3.2 2.6V11h-.3A1.5 1.5 0 0 1 2 9.5z" fill="currentColor"/></svg>Kreatif asistanı</button></div>
+</header>
+<main class="wrap">
+  <div class="box">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="tools">
+      <div class="seg dur" role="group" aria-label="Durum filtresi" id="seg">
+        <button data-f="hepsi" aria-pressed="true">Tümü <span class="c" id="c_hepsi"></span></button>
+        <button data-f="on" aria-pressed="false"><i class="d on"></i>Yayında <span class="c" id="c_on"></span></button>
+        <button data-f="off" aria-pressed="false"><i class="d"></i>Durduruldu <span class="c" id="c_off"></span></button>
+      </div>
+      <input type="search" id="ara" placeholder="Ada göre ara" aria-label="Ada göre ara">
+      <span class="leg" aria-label="Sütun grupları"><span><i style="background:var(--g1)"></i>Maliyet</span><span><i style="background:var(--g2)"></i>Tıklama</span><span><i style="background:var(--g3)"></i>Instagram</span><span><i style="background:var(--g4)"></i>Video</span></span>
+      <span class="n" id="say"></span>
+    </div>
+    <div class="scroll"><table id="tb"></table></div>
+  </div>
+  <p class="foot">Veri kampanyanın başından bugüne (ömür boyu), Meta API. Durum: <b>Yayında</b> = teslimatta; <b>Durduruldu</b> = reklamın kendisi, seti ya da kampanyası kapalı. CTR ve TBM link tıklaması üzerinden. Hook = 3 sn izlenme / gösterim; Tamamlama = sonuna kadar izlenme / 3 sn izlenme. IG takip ve profil ziyareti reklam yöneticisindeki Instagram sütunlarıdır. Kampanya ya da set adına tıklayınca bir alt düzeye inilir; reklamın kapağına ya da adına tıklayınca reklam kartı açılır.</p>
+</main>
+<dialog class="kart" id="kart" aria-label="Reklam kartı"></dialog>
+<aside class="bot" id="bot" aria-label="Kreatif asistanı" aria-hidden="true">
+  <div class="bh"><b>Kreatif asistanı</b><span class="sp"></span><button id="botDefter" hidden aria-pressed="false">Öğrenme defteri</button><button id="botYeni">Yeni sohbet</button><button id="botKapa" aria-label="Kapat">✕</button></div>
+  <div id="botCtx"></div>
+  <div class="bmsg" id="botMsg" aria-live="polite"></div>
+  <div class="bdef" id="botDef" hidden></div>
+  <div class="bpre" id="botPre"></div>
+  <form class="bin" id="botForm"><textarea id="botIn" rows="2" placeholder="Reklamlar ya da bir sonraki video hakkında sor…" aria-label="Soru"></textarea><button id="botGo" type="submit">Sor</button></form>
+  <div class="bnote">Asistan bu tablodaki rakamları, reklam metinlerini, analiz edilmiş videoların içerik kartlarını ve ekibin öğrenme defterini görür. Öneriler test fikridir, kesin sonuç değil.</div>
+</aside>
+<script src="data.js"></script>
+<script src="kasim.js" onerror="window.KASIM=null"></script>
+<script src="bot.js"></script>
+<script>
+{
+const V = window.VERI || {meta: {}, rows: []};
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const tl = (v, d = 2) => v == null || !isFinite(v) ? '—' : '₺' + v.toLocaleString('tr-TR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const nf = (v) => v == null || !isFinite(v) ? '—' : Math.round(v).toLocaleString('tr-TR');
+const pc = (v) => v == null || !isFinite(v) ? '—' : '%' + v.toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const sn = (v) => v == null || !isFinite(v) || !v ? '—' : v.toLocaleString('tr-TR', {maximumFractionDigits: 1}) + ' sn';
+const dv = (a, b) => b ? a / b : null;
+const tarihTr = (s) => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return d + ' ' + ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'][m - 1] + ' ' + y; };
+document.getElementById('tarih').textContent = tarihTr(V.meta.bas) + ' – ' + tarihTr(V.meta.bit);
+
+// türetilmiş metrikler (toplam satırı için de aynı formül)
+const der = (r) => ({...r, cpm: dv(r.harcama * 1000, r.gosterim), ctr: dv(r.link_tik * 100, r.gosterim), tbm: dv(r.harcama, r.link_tik),
+  zm: dv(r.harcama, r.ig_profil_ziyaret), tm: dv(r.harcama, r.takip), hook: r.video_3sn ? dv(r.video_3sn * 100, r.gosterim) : null,
+  tam: r.video_3sn ? dv(r.izl_p100 * 100, r.video_3sn) : null, izl: r.ort_izleme_sn || null});
+// Reklam setleri iki kitleye indirgenir: adında LGS geçen setler LGS, diğerleri (YKS, TYT) YKS.
+const grupOf = (setAd) => /lgs/i.test(setAd || '') ? 'LGS' : 'YKS';
+const HAM = V.rows.map(der);
+const TOPLA = ['harcama', 'gosterim', 'link_tik', 'ig_profil_ziyaret', 'takip', 'video_3sn', 'izl_p100', 'erisim'];
+const GRUP = ['YKS', 'LGS'].map((g) => {
+  const xs = HAM.filter((r) => r.t === 's' && grupOf(r.ad) === g);
+  const T = {}; TOPLA.forEach((k) => { T[k] = xs.reduce((a, r) => a + (r[k] || 0), 0); });
+  T.ort_izleme_sn = T.video_3sn ? xs.reduce((a, r) => a + (r.ort_izleme_sn || 0) * (r.video_3sn || 0), 0) / T.video_3sn : 0;
+  return der({...T, t: 's', id: 'grp-' + g, ad: g, kamp: xs[0] ? xs[0].kamp : '', on: xs.some((s) => s.on),
+    bt: xs.filter((s) => s.on).reduce((a, s) => a + (s.bt || 0), 0), alt: xs.map((s) => s.ad), altOn: xs.filter((s) => s.on).length});
+}).filter((g) => g.alt.length);
+// Kasım arşivi (geçmiş kampanyalar): bir satır = bir video; çoğu yalnız Facebook'a çıktığı için takip yerine tık ve izleme oranları önemli
+const derA = (t, pl) => { const ig = (pl && pl.instagram) || {}, fb = (pl && pl.facebook) || {};
+  return {harcama: t.harcama, gosterim: t.gosterim, link_tik: t.link_tik, video_3sn: t.video_3sn, takip: t.takip,
+    fb_pay: t.harcama ? (fb.harcama || 0) * 100 / t.harcama : null, ctr: dv(t.link_tik * 100, t.gosterim), hook: dv(t.video_3sn * 100, t.gosterim),
+    p25: dv(t.izl_p25 * 100, t.gosterim), p50: dv(t.izl_p50 * 100, t.gosterim), p75: dv(t.izl_p75 * 100, t.gosterim), p100: dv(t.izl_p100 * 100, t.gosterim),
+    thru: t.thruplay, izl: t.ort_izleme_sn || null, igtm: ig.takip ? ig.harcama / ig.takip : null}; };
+const ARSIV = ((window.KASIM && window.KASIM.kreatifler) || []).map((k) => ({...k, ...derA(k.toplam, k.platform), t: 'a', on: false, grup: k.kitle,
+  img: k.poster, kapak: k.poster, PF: {facebook: k.platform.facebook ? derA(k.platform.facebook) : null, instagram: k.platform.instagram ? derA(k.platform.instagram, {instagram: k.platform.instagram}) : null}}));
+const ROWS = HAM.filter((r) => r.t !== 's').map((r) => r.t === 'r' ? {...r, grup: grupOf(r.set)} : r).concat(GRUP).concat(ARSIV);
+let BOT_VAR = false, LISTE = [];
+const COLS = [
+  ['harcama', 'Harcanan tutar', tl, 'g1'], ['gosterim', 'Gösterim', nf, 'g1'], ['cpm', 'CPM (1.000 gösterim)', tl, 'g1'],
+  ['link_tik', 'Link tıklaması', nf, 'g2'], ['ctr', 'CTR (link)', pc, 'g2'], ['tbm', 'TBM (link)', tl, 'g2'],
+  ['ig_profil_ziyaret', 'Instagram profil ziyareti', nf, 'g3'], ['zm', 'Profil ziyareti başına', tl, 'g3'],
+  ['takip', 'Instagram takibi', nf, 'g3'], ['tm', 'Takip başına maliyet', tl, 'g3'],
+  ['hook', 'Hook oranı (3 sn)', pc, 'g4'], ['tam', 'Tamamlama', pc, 'g4'], ['izl', 'Ort. izleme süresi', sn, 'g4'],
+];
+const COLS_A = [
+  ['harcama', 'Harcanan tutar', tl, 'g1'], ['fb_pay', 'Facebook payı', pc, 'g1'], ['gosterim', 'Gösterim', nf, 'g1'],
+  ['ctr', 'CTR (link)', pc, 'g2'], ['link_tik', 'Link tıklaması', nf, 'g2'],
+  ['hook', 'Hook oranı (3 sn)', pc, 'g4'], ['p25', '%25 izlenme', pc, 'g4'], ['p50', '%50 izlenme', pc, 'g4'], ['p75', '%75 izlenme', pc, 'g4'],
+  ['p100', '%100 izlenme', pc, 'g4'], ['thru', 'ThruPlay', nf, 'g4'], ['izl', 'Ort. izleme süresi', sn, 'g4'],
+  ['takip', 'Instagram takibi', nf, 'g3'], ['igtm', 'Takip başına (yalnız IG harcaması)', tl, 'g3'],
+];
+const SUM_A = ['harcama', 'gosterim', 'link_tik', 'video_3sn', 'izl_p25', 'izl_p50', 'izl_p75', 'izl_p100', 'thruplay', 'takip', 'ig_profil_ziyaret'];
+const SUM = ['harcama', 'gosterim', 'link_tik', 'ig_profil_ziyaret', 'takip', 'video_3sn', 'izl_p100'];
+const TABS = [['k', 'Kampanyalar', '<rect x="2" y="3" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 7h8M5 10h5" stroke="currentColor" stroke-width="1.6"/>'],
+  ['s', 'Reklam setleri', '<rect x="2" y="2" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="10" y="2" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="2" y="10" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="10" y="10" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/>'],
+  ['r', 'Reklamlar', '<rect x="4" y="1.5" width="10" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 6.5l3 2.5-3 2.5z" fill="currentColor"/>']]
+  .concat(ARSIV.length ? [['a', 'Kasım arşivi', '<path d="M2.5 4h13v3h-13zM3.5 7h11v8h-11z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 10h4" stroke="currentColor" stroke-width="1.6"/>']] : []);
+const S = {tab: 'k', q: '', f: 'hepsi', sort: 'harcama', dir: -1};
+try { const k = JSON.parse(localStorage.getItem('trafikAO') || '{}'); if (k.sort) { S.sort = k.sort; S.dir = k.dir || -1; } } catch (e) {}
+
+// seçim: kampanya ve reklam seti onay kutuları (Meta'daki gibi: seçilenler alt sekmeyi süzer)
+const SEC = {k: new Set(), s: new Set()};
+const anahtar = (r) => r.ad;  // kampanya ve set adları bu kampanyada tekil
+const gorunen = () => ROWS.filter((r) => r.t === S.tab
+  && (S.tab !== 's' || !SEC.k.size || SEC.k.has(r.kamp))
+  && (S.tab !== 'r' || (SEC.s.size ? SEC.s.has(r.grup) : !SEC.k.size || SEC.k.has(r.kamp)))
+  && (S.tab !== 'r' || S.f === 'hepsi' || (S.f === 'on') === r.on)
+  && (!S.q || r.ad.toLocaleLowerCase('tr').includes(S.q) || (r.meta_ad || '').toLocaleLowerCase('tr').includes(S.q) || (r.set || '').toLocaleLowerCase('tr').includes(S.q)));
+const kirp = () => { if (SEC.k.size) [...SEC.s].forEach((s) => { const r = ROWS.find((x) => x.t === 's' && x.ad === s); if (r && !SEC.k.has(r.kamp)) SEC.s.delete(s); }); };
+
+function tabs() {
+  const t = document.getElementById('tabs');
+  t.innerHTML = TABS.map(([k, ad, ic]) => {
+    let chip = '';
+    const n = k === 's' ? SEC.k.size : k === 'r' ? SEC.s.size : 0;
+    const neyi = k === 's' ? 'kampanya' : 'reklam seti';
+    const ad1 = k === 's' ? [...SEC.k][0] : [...SEC.s][0];
+    if (n) chip = `<span class="chip" title="${esc(k === 's' ? [...SEC.k].join(', ') : [...SEC.s].join(', '))}"><span>${n === 1 && k === 'r' ? esc(ad1) : `${n} ${neyi} seçildi`}</span><b data-x="${k === 's' ? 'k' : 's'}" aria-label="Seçimi kaldır">×</b></span>`;
+    return `<button class="tab" role="tab" data-t="${k}" aria-selected="${S.tab === k}"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${ic}</svg>${ad}${chip}</button>`;
+  }).join('');
+}
+
+function ad(r) {
+  const alt = r.t === 'a' ? `<span class="sub"><span class="gr ${r.grup}">${r.grup}</span> ${r.kampanyalar.length} reklam · ${r.fb_pay == null ? '' : r.fb_pay >= 70 ? 'çoğunlukla Facebook' : r.fb_pay <= 30 ? 'çoğunlukla Instagram' : 'Facebook + Instagram'}</span>` : r.t === 'r' ? `<span class="sub"><span class="gr ${r.grup}">${r.grup}</span> ${esc(r.set)} · ${esc(r.fmt === 'SHARE' ? 'Görsel' : 'Video')}</span>` : r.t === 's' ? `<span class="sub" title="${esc((r.alt || []).join(', '))}">${(r.alt || []).length} reklam seti birleşik · ${r.altOn || 0} yayında${r.bt ? ` · günlük ₺${Math.round(r.bt).toLocaleString('tr-TR')}` : ''}</span>` : r.t === 'k' ? '<span class="sub">Trafik · Profil ziyareti</span>' : '';
+  const isim = r.t === 'r' || r.t === 'a' ? `<button class="go" data-kart="${esc(r.id)}">${esc(r.ad)}</button>` : `<button class="go" data-in="${esc(r.id)}">${esc(r.ad)}</button>`;
+  const ask = BOT_VAR && r.t !== 'k' ? `<button class="ask" data-ask="${esc(r.id)}">Asistana sor →</button>` : '';
+  const lk = ask ? `<span class="row2">${ask}</span>` : '';
+  const th = r.t === 'r' || r.t === 'a' ? `<button class="th" data-kart="${esc(r.id)}" aria-label="${esc(r.ad)} kartını aç">${r.img ? `<img src="${r.img}" alt="">` : ''}${r.fmt !== 'SHARE' ? '<span class="play" aria-hidden="true"></span>' : ''}</button>` : '';
+  return `<div class="nm">${th}<div class="nt">${isim}${alt}${lk}</div></div>`;
+}
+
+function tablo() {
+  tabs();
+  let xs = gorunen();
+  xs.sort((a, b) => ((a[S.sort] ?? -Infinity) - (b[S.sort] ?? -Infinity)) * S.dir);
+  LISTE = xs.filter((r) => r.t === 'r' || r.t === 'a');
+  const C = S.tab === 'a' ? COLS_A : COLS;
+  document.getElementById('seg').hidden = S.tab !== 'r';
+  { const f0 = S.f; S.f = 'hepsi'; const tum = gorunen(); S.f = f0;
+    document.getElementById('c_hepsi').textContent = tum.length;
+    document.getElementById('c_on').textContent = tum.filter((r) => r.on).length;
+    document.getElementById('c_off').textContent = tum.filter((r) => !r.on).length; }
+  const adBas = {k: 'Kampanya', s: 'Reklam seti', r: 'Reklam', a: 'Kreatif (Kasım kampanyaları)'}[S.tab];
+  const sec = SEC[S.tab];
+  const secilebilir = !!sec;
+  const hepsi = secilebilir && xs.length && xs.every((r) => sec.has(anahtar(r)));
+  const kismen = secilebilir && !hepsi && xs.some((r) => sec.has(anahtar(r)));
+  const cbH = `<th class="cb"><input type="checkbox" id="cbAll" aria-label="Tümünü seç" ${secilebilir ? '' : 'disabled'} ${hepsi ? 'checked' : ''} data-k="${kismen ? 1 : 0}"></th>`;
+  const head = `<thead><tr>${cbH}<th class="c0">Kapalı/ Açık</th><th class="c1 l">${adBas}</th><th class="l" data-s="on">Yayın durumu</th>${C.map(([k, h, , g]) => `<th data-s="${k}" class="${g} ${S.sort === k ? 'sel' : ''}">${h}${S.sort === k ? `<span class="ar">${S.dir < 0 ? '↓' : '↑'}</span>` : ''}</th>`).join('')}</tr></thead>`;
+  const body = xs.map((r) => `<tr class="${secilebilir && sec.has(anahtar(r)) ? 'sec' : ''}"><td class="cb"><input type="checkbox" data-cb="${esc(r.id)}" aria-label="${esc(r.ad)} seç" ${secilebilir ? '' : 'disabled'} ${secilebilir && sec.has(anahtar(r)) ? 'checked' : ''}></td><td class="c0"><span class="tg ${r.on ? 'on' : ''}" role="img" aria-label="${r.on ? 'Açık' : 'Kapalı'}"></span></td><td class="c1">${ad(r)}</td><td class="l"><span class="st ${r.on ? 'on' : 'off'}"><i></i>${r.t === 'a' ? 'Bitti' : r.on ? 'Yayında' : 'Durduruldu'}</span></td>${C.map(([k, , f]) => `<td>${f(r[k])}</td>`).join('')}</tr>`).join('');
+  const T = {}; SUM.forEach((k) => { T[k] = xs.reduce((a, r) => a + (r[k] || 0), 0); });
+  T.ort_izleme_sn = T.video_3sn ? xs.reduce((a, r) => a + (r.ort_izleme_sn || 0) * (r.video_3sn || 0), 0) / T.video_3sn : null;
+  let D = der(T);
+  if (S.tab === 'a') { const A = {}; SUM_A.forEach((k) => { A[k] = xs.reduce((a, r) => a + (r.toplam[k] || 0), 0); }); A.ort_izleme_sn = T.ort_izleme_sn;
+    const ig = {harcama: xs.reduce((a, r) => a + ((r.platform.instagram || {}).harcama || 0), 0), takip: xs.reduce((a, r) => a + ((r.platform.instagram || {}).takip || 0), 0)};
+    D = derA(A, {instagram: ig, facebook: {harcama: xs.reduce((a, r) => a + ((r.platform.facebook || {}).harcama || 0), 0)}}); }
+  const ad2 = {k: 'kampanya', s: 'reklam seti', r: 'reklam', a: 'kreatif'}[S.tab];
+  const tot = xs.length ? `<tr class="tot"><td class="cb"></td><td class="c0"></td><td class="c1">${xs.length} ${ad2} · sonuçlar<span class="s2">Toplam / ortalama</span></td><td class="l"></td>${C.map(([k, , f]) => `<td>${f(D[k])}</td>`).join('')}</tr>` : '';
+  document.getElementById('tb').innerHTML = head + '<tbody>' + (body || `<tr><td colspan="${C.length + 4}" class="empty">Bu filtreyle ${ad2} yok.</td></tr>`) + tot + '</tbody>';
+  const all = document.getElementById('cbAll'); if (all) all.indeterminate = kismen;
+  const on = xs.filter((r) => r.on).length;
+  const ns = secilebilir ? sec.size : 0;
+  const sonraki = S.tab === 'k' ? 'Reklam setlerini gör' : 'Reklamları gör';
+  document.getElementById('say').innerHTML = ns
+    ? `<b>${ns} ${ad2} seçildi</b> <button class="lnk" data-git="${S.tab === 'k' ? 's' : 'r'}">${sonraki} →</button> <button class="lnk" data-temizle="1">Seçimi temizle</button>`
+    : S.tab === 'a' ? `${xs.length} kreatif · Kasım 2026 · <b>çoğu yalnız Facebook'a çıktı</b>: takip düşük olabilir, tık ve izleme oranlarına bakın` : `${xs.length} ${ad2} · ${on} yayında`;
+}
+document.getElementById('say').addEventListener('click', (e) => {
+  const g = e.target.closest('[data-git]'); if (g) { S.tab = g.dataset.git; tablo(); return; }
+  if (e.target.closest('[data-temizle]')) { SEC[S.tab].clear(); if (S.tab === 'k') SEC.s.clear(); tablo(); }
+});
+document.getElementById('tb').addEventListener('change', (e) => {
+  const sec = SEC[S.tab]; if (!sec) return;
+  if (e.target.id === 'cbAll') { const xs = gorunen(); xs.forEach((r) => e.target.checked ? sec.add(anahtar(r)) : sec.delete(anahtar(r))); }
+  else if (e.target.dataset.cb) { const r = ROWS.find((x) => x.id === e.target.dataset.cb); e.target.checked ? sec.add(anahtar(r)) : sec.delete(anahtar(r)); }
+  else return;
+  if (S.tab === 'k') kirp();
+  tablo();
+});
+
+document.getElementById('tabs').addEventListener('click', (e) => {
+  const x = e.target.closest('[data-x]');
+  if (x) { e.stopPropagation(); SEC[x.dataset.x].clear(); if (x.dataset.x === 'k') SEC.s.clear(); tablo(); return; }
+  const t = e.target.closest('[data-t]'); if (t) { S.tab = t.dataset.t; tablo(); }
+});
+document.getElementById('tb').addEventListener('click', (e) => {
+  const h = e.target.closest('th[data-s]');
+  if (h) { const k = h.dataset.s; S.dir = S.sort === k ? -S.dir : -1; S.sort = k; try { localStorage.setItem('trafikAO', JSON.stringify({sort: S.sort, dir: S.dir})); } catch (er) {} tablo(); return; }
+  const b = e.target.closest('[data-in]'); if (!b) return;
+  const r = ROWS.find((x) => x.id === b.dataset.in);
+  // ada tıklamak Meta'daki gibi yalnız o satırı seçip bir alt düzeye iner
+  if (r.t === 'k') { SEC.k = new Set([r.ad]); kirp(); S.tab = 's'; } else if (r.t === 's') { SEC.s = new Set([r.ad]); S.tab = 'r'; }
+  tablo();
+});
+document.getElementById('ara').addEventListener('input', (e) => { S.q = e.target.value.trim().toLocaleLowerCase('tr'); tablo(); });
+document.getElementById('seg').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; S.f = b.dataset.f;
+  document.querySelectorAll('#seg button').forEach((x) => x.setAttribute('aria-pressed', x === b)); tablo();
+});
+// ---------- Reklam kartı: kapak ya da video + performans ----------
+const KD = document.getElementById('kart');
+let KID = null;
+function kartAc(id) {
+  const r = ROWS.find((x) => x.id === id); if (!r) return;
+  if (r.t === 'a') return kartAcA(r);
+  KID = id;
+  const i = LISTE.findIndex((x) => x.id === id);
+  const video = r.fmt !== 'SHARE';
+  const medya = r.vid ? `<video src="${esc(r.vid)}" controls autoplay playsinline poster="${r.kapak || r.img || ''}"></video>`
+    : `<img src="${esc(r.buyuk || '') || r.kapak || r.img || ''}" alt="${esc(r.ad)} görseli">${video ? '<div class="yok">Video dosyası henüz eklenmedi; şimdilik kapak görseli gösteriliyor.</div>' : ''}`;
+  const M = [['Harcama', tl(r.harcama)], ['Instagram takibi', nf(r.takip)], ['Takip başına maliyet', tl(r.tm)],
+    ['Profil ziyareti', nf(r.ig_profil_ziyaret)], ['Gösterim', nf(r.gosterim)], ['CTR (link)', pc(r.ctr)], ['TBM (link)', tl(r.tbm)]]
+    .concat(video ? [['Hook oranı (3 sn)', pc(r.hook)], ['Tamamlama', pc(r.tam)], ['Ort. izleme', sn(r.izl)]] : []);
+  KD.innerHTML = `<div class="kk">
+    <div class="km ${r.fmt === 'SHARE' ? 'g45' : ''}">${medya}</div>
+    <div class="kb">
+      <div class="kh"><div><h2>${esc(r.ad)}</h2><div class="sub"><span class="gr ${r.grup}">${r.grup}</span> ${esc(r.set)} · ${r.fmt === 'SHARE' ? 'Görsel' : 'Video'}</div>${r.meta_ad ? `<div class="sub">Meta'daki adı: ${esc(r.meta_ad)}</div>` : ''}</div>
+        <button class="kx" data-kk="x" aria-label="Kapat">✕</button></div>
+      <span class="st ${r.on ? 'on' : 'off'}"><i></i>${r.on ? 'Yayında' : 'Durduruldu'}</span>
+      <div class="kg">${M.map(([a, b], j) => `<div class="${j < 3 ? 'one' : ''}"><span>${a}</span><b>${b}</b></div>`).join('')}</div>
+      ${r.metin ? `<details class="kt"><summary>Reklam metni</summary><p>${esc(r.metin)}</p></details>` : ''}
+      <div class="ka">${BOT_VAR ? `<button class="abtn" data-kk="ask">Asistana sor</button>` : ''}
+        ${r.link ? `<a href="${esc(r.link)}" target="_blank" rel="noopener">Meta önizlemesi ↗</a>` : ''}
+        ${r.ig && /^https:\/\//.test(r.ig) ? `<a href="${esc(r.ig)}" target="_blank" rel="noopener">Instagram'da aç ↗</a>` : ''}</div>
+      <div class="kn"><button data-kk="prev" ${i <= 0 ? 'disabled' : ''}>← Önceki</button><span>${i + 1} / ${LISTE.length}</span><button data-kk="next" ${i < 0 || i >= LISTE.length - 1 ? 'disabled' : ''}>Sonraki →</button></div>
+    </div></div>`;
+  if (!KD.open) KD.showModal();
+}
+// Kasım arşivi kartı: platformlar yan yana (Facebook'ta takip beklenmez; orada tık ve izleme oranlarına bakılır)
+function kartAcA(r) {
+  KID = r.id;
+  const i = LISTE.findIndex((x) => x.id === r.id);
+  const medya = r.vid ? `<video src="${esc(r.vid)}" controls autoplay playsinline ${r.poster ? `poster="${esc(r.poster)}"` : ''}></video>` : `<div class="yok">Video yok.</div>`;
+  const F = r.PF.facebook, I = r.PF.instagram;
+  const sat = [['Harcama', 'harcama', tl], ['Gösterim', 'gosterim', nf], ['CTR (link)', 'ctr', pc], ['Hook (3 sn)', 'hook', pc], ['%25 izlenme', 'p25', pc],
+    ['%50 izlenme', 'p50', pc], ['%75 izlenme', 'p75', pc], ['%100 izlenme', 'p100', pc], ['Ort. izleme', 'izl', sn], ['Instagram takibi', 'takip', nf], ['Takip başına', 'igtm', tl]];
+  const pt = `<table class="pt"><thead><tr><th></th>${F ? '<th>Facebook</th>' : ''}${I ? '<th>Instagram</th>' : ''}<th>Toplam</th></tr></thead><tbody>${sat.map(([a, k, f]) =>
+    `<tr><th>${a}</th>${F ? `<td>${k === 'takip' || k === 'igtm' ? '<span class="na">beklenmez</span>' : f(F[k])}</td>` : ''}${I ? `<td>${f(I[k])}</td>` : ''}<td>${k === 'igtm' ? '—' : f(r[k])}</td></tr>`).join('')}</tbody></table>`;
+  const kt = `<details class="kt"><summary>Koştuğu kampanyalar (${r.kampanyalar.length})</summary><ul class="kl">${r.kampanyalar.map((c) =>
+    `<li><b>${esc(c.kampanya.replace(/^Kasım Kampanyt?ası - /, ''))}</b> <span class="sub">${esc(c.hedef)} · ${tl(c.harcama)} · Facebook %${c.fb_pay ?? '—'}${c.takip ? ` · ${nf(c.takip)} takip` : ''}${c.yukleme ? ` · ${nf(c.yukleme)} yükleme` : ''}${c.olasi ? ' · <i>eşleşme olası (metin + izlenme eğrisi)</i>' : ''}</span></li>`).join('')}</ul></details>`;
+  KD.innerHTML = `<div class="kk">
+    <div class="km">${medya}</div>
+    <div class="kb">
+      <div class="kh"><div><h2>${esc(r.ad)}</h2><div class="sub"><span class="gr ${r.grup}">${r.grup}</span> Kasım 2026 kampanyaları · ${r.fb_pay >= 70 ? 'harcamanın çoğu Facebook' : r.fb_pay <= 30 ? 'harcamanın çoğu Instagram' : 'Facebook + Instagram'} (Facebook %${Math.round(r.fb_pay)})</div></div>
+        <button class="kx" data-kk="x" aria-label="Kapat">✕</button></div>
+      <p class="pnot">${r.fb_pay >= 70 ? 'Çoğunlukla Facebook\'a çıktı: Instagram takibi doğal olarak düşük. Başarıyı tık ve izleme oranlarına göre okuyun.' : 'Instagram\'a da çıktı: takip ve takipçi başı maliyet yalnız Instagram harcamasıyla hesaplandı.'}</p>
+      ${pt}${kt}
+      ${r.metin ? `<details class="kt"><summary>Reklam metni</summary><p>${esc(r.metin)}</p></details>` : ''}
+      <div class="ka">${BOT_VAR ? `<button class="abtn" data-kk="ask">Asistana sor</button>` : ''}</div>
+      <div class="kn"><button data-kk="prev" ${i <= 0 ? 'disabled' : ''}>← Önceki</button><span>${i + 1} / ${LISTE.length}</span><button data-kk="next" ${i < 0 || i >= LISTE.length - 1 ? 'disabled' : ''}>Sonraki →</button></div>
+    </div></div>`;
+  if (!KD.open) KD.showModal();
+}
+function kartKapa() { const v = KD.querySelector('video'); if (v) v.pause(); KD.close(); }
+KD.addEventListener('click', (e) => {
+  if (e.target === KD) { kartKapa(); return; }
+  const b = e.target.closest('[data-kk]'); if (!b) return;
+  const k = b.dataset.kk, i = LISTE.findIndex((x) => x.id === KID);
+  if (k === 'x') kartKapa();
+  else if (k === 'prev' && i > 0) kartAc(LISTE[i - 1].id);
+  else if (k === 'next' && i < LISTE.length - 1) kartAc(LISTE[i + 1].id);
+  else if (k === 'ask') { const id = KID; kartKapa(); window.botAc && window.botAc(id); }
+});
+KD.addEventListener('keydown', (e) => {
+  const i = LISTE.findIndex((x) => x.id === KID);
+  if (e.key === 'ArrowLeft' && i > 0) kartAc(LISTE[i - 1].id);
+  if (e.key === 'ArrowRight' && i < LISTE.length - 1) kartAc(LISTE[i + 1].id);
+});
+KD.addEventListener('close', () => { const v = KD.querySelector('video'); if (v) v.pause(); });
+document.getElementById('tb').addEventListener('click', (e) => { const k = e.target.closest('[data-kart]'); if (k) kartAc(k.dataset.kart); });
+
+// ---------- Kreatif asistanı (Claude'a soru: sample yeteneği) ----------
+const $ = (id) => document.getElementById(id);
+const B = {sample: null, gec: [], ctx: null, ctxGitti: null, ab: null, imgOk: false, mesg: [], sohbetler: {}};
+// Her reklamın (ve genel sohbetin) kendi geçmişi var; reklam değişince onun sohbetine geçilir, geri dönünce eskisi açılır.
+function baglam(id) {
+  id = id || null; if (id === B.ctx) return;
+  if (B.ab) B.ab.abort();
+  B.sohbetler[B.ctx || 'genel'] = {gec: B.gec, mesg: B.mesg, ctxGitti: B.ctxGitti};
+  const s = B.sohbetler[id || 'genel'] || {gec: [], mesg: [], ctxGitti: null};
+  B.gec = s.gec; B.mesg = s.mesg; B.ctxGitti = s.ctxGitti; B.ctx = id;
+}
+const sayi = (v, d = 0) => v == null || !isFinite(v) ? 'yok' : v.toLocaleString('tr-TR', {maximumFractionDigits: d});
+function satirMetni(r) {
+  const p = [`${{k: 'KAMPANYA', s: 'REKLAM SETİ', r: 'REKLAM'}[r.t]}: ${r.ad}${r.meta_ad ? ` (Meta'daki adı: ${r.meta_ad})` : ''}`];
+  if (r.t === 'r') p.push(`kitle: ${r.grup}`, `asıl reklam seti: ${r.set}`, `format: ${r.fmt === 'SHARE' ? 'görsel' : 'video'}`);
+  if (r.t === 's') p.push(`birleşik grup; içindeki setler: ${(r.alt || []).join(', ')}`, `açık setlerin günlük bütçesi ₺${sayi(r.bt)}`);
+  p.push(`durum: ${r.on ? 'Yayında' : 'Durduruldu'}`, `harcama ₺${sayi(r.harcama, 2)}`, `gösterim ${sayi(r.gosterim)}`,
+    `link tıklaması ${sayi(r.link_tik)}`, `CTR %${sayi(r.ctr, 2)}`, `TBM ₺${sayi(r.tbm, 2)}`, `IG profil ziyareti ${sayi(r.ig_profil_ziyaret)}`,
+    `IG takip ${sayi(r.takip)}`, `takipçi başı maliyet ${r.tm == null ? 'yok (takip yok)' : '₺' + sayi(r.tm, 2)}`);
+  if (r.hook != null) p.push(`hook oranı %${sayi(r.hook, 1)}`, `tamamlama %${sayi(r.tam, 1)}`, `ort. izleme ${sayi(r.izl, 1)} sn`);
+  let s = '- ' + p.join(' | ');
+  if (r.t === 'r') {
+    s += `\n  Reklam metni: ${(r.metin || '(yok)').replace(/\s+/g, ' ').slice(0, 600)}`;
+    s += `\n  Video kartı: ${r.kart ? (typeof r.kart === 'string' ? r.kart : JSON.stringify(r.kart)) : 'YOK — bu videonun içeriği henüz analiz edilmedi, içerik hakkında konuşma.'}`;
+  }
+  return s;
+}
+// Kasım arşivi satırı: platform kırılımıyla (Facebook'ta takip beklenmez)
+const yz = (v) => v == null || !isFinite(v) ? 'yok' : '%' + sayi(v, 1);
+function arsivMetni(r) {
+  const pf = (ad, x) => x ? `${ad}: harcama ₺${sayi(x.harcama, 0)}, gösterim ${sayi(x.gosterim)}, CTR ${yz(x.ctr)}, hook ${yz(x.hook)}, izlenme %25/%50/%75/%100 (gösterim başına) ${yz(x.p25)}/${yz(x.p50)}/${yz(x.p75)}/${yz(x.p100)}, ort. izleme ${sayi(x.izl, 1)} sn` + (ad === 'Instagram' ? `, IG takip ${sayi(x.takip)}, takipçi başı (IG harcamasıyla) ${x.igtm == null ? 'yok' : '₺' + sayi(x.igtm, 2)}` : '') : '';
+  let s = `- KASIM KREATİFİ: ${r.ad} | kitle: ${r.grup} | Facebook payı %${sayi(r.fb_pay)} | toplam harcama ₺${sayi(r.harcama, 0)} | ThruPlay ${sayi(r.thru)}`;
+  s += `\n  ${[pf('Facebook', r.PF.facebook), pf('Instagram', r.PF.instagram)].filter(Boolean).join('\n  ')}`;
+  s += `\n  Kampanyalar: ${r.kampanyalar.map((c) => `${c.kampanya} (${c.hedef}, ₺${sayi(c.harcama, 0)}, Facebook %${c.fb_pay}${c.takip ? ', ' + c.takip + ' takip' : ''}${c.yukleme ? ', ' + c.yukleme + ' yükleme' : ''})`).join('; ')}`;
+  s += `\n  Reklam metni: ${(r.metin || '(yok)').replace(/\s+/g, ' ').slice(0, 400)}`;
+  s += `\n  Video kartı: ${r.kart ? JSON.stringify(r.kart) : 'YOK — içerik hakkında konuşma.'}`;
+  return s;
+}
+const veriMetni = () => `Dönem: ${V.meta.bas} – ${V.meta.bit} (kampanyanın başından bugüne).\n` +
+  ['k', 's', 'r'].map((t) => ROWS.filter((r) => r.t === t).map(satirMetni).join('\n')).join('\n\n') +
+  (ARSIV.length ? `\n\nKASIM ARŞİVİ (${window.KASIM.donem}; Always On'dan önceki kampanyalar, ayrı değerlendir):\n` + ARSIV.map(arsivMetni).join('\n') : '');
+const kisaAd = (r) => r.ad.length > 48 ? r.ad.slice(0, 46) + '…' : r.ad;
+// Varsayılan sorular "an"a göre: çekimden önce / yayından sonra / öğren. [metin, 'fill'?, kutuya yazılacak şablon]
+const ONERI = {
+  yok: [['Çekimden önce', 'h'], ['Yeni video çekeceğim: hangi konu ve hook?'],
+    ['Senaryomu kontrol et', 'fill', 'Senaryomu kontrol et.\nKitle (LGS/YKS): \nİlk 3 sn: \nOrtası: \nSonu: '],
+    ['Yayından sonra', 'h'], ['Takip getiren videoların ortak noktası ne?'], ['Hangi reklam bütçeyi boşa harcıyor?'],
+    ['Öğren', 'h'], ['Bu kampanyadan ne öğrendik? 3 madde'], ['Bir terimi anlat', 'fill', 'Şu terimi bu kampanyadan bir örnekle anlat: ']],
+  r: [['Bu reklam', 'h'], ['Tek cümleyle: bu video iyi gitti mi?'], ['Aynı kitlenin en iyi videosuyla kıyasla'],
+    ['İzleyici nerede bırakıyor olabilir?'], ['Bir dahakine tek bir şeyi değiştirsem ne olmalı?'], ['Bu yapıda 3 yeni hook yaz']],
+  a: [['Bu Kasım kreatifi', 'h'], ['Tek cümleyle: bu video iyi gitti mi?'], ['İzleyici hangi yüzdede bırakıyor?'], ['Facebook ile Instagram\'da farkı ne?'],
+    ['Aynı tipteki Kasım videosuyla kıyasla'], ['Always On için bundan ne alabilirim?']],
+  s: [['Bu set', 'h'], ['Bu setin en iyisi ve en zayıfı hangisi?'], ['Bu sete eklenecek bir sonraki video ne olmalı?'], ['Bu setten ne öğrendik?']],
+};
+// ---------- Öğrenme defteri: ekibin onayladığı öğrenimler (db, ortak). Asistan her yeni sohbette okur. ----------
+const D = {db: null, user: null, list: [], gor: false, yukleniyor: true, hata: ''};
+const GUVEN = {erken: 'Erken (az veri)', orta: 'Orta', guclu: 'Güçlü'};
+const defterMetni = () => D.list.length ? D.list.map((d) => `- ${d.metin}${d.kanit ? ` (dayanak: ${d.kanit})` : ''} [güven: ${GUVEN[d.guven] || d.guven}; ${d.tarih ? d.tarih.slice(0, 10) : ''}]`).join('\n') : '(henüz boş)';
+const ogrBul = (t) => { const m = (t || '').match(/^\s*\**Öğrenim:?\**:?\s*(.+)$/im); return m ? m[1].replace(/\*\*/g, '').trim() : ''; };
+async function defterKaydet(metin, guven, kanit) {
+  if (!D.db || !metin.trim()) return false;
+  try {
+    const id = (await D.user?.id?.()) || '';
+    await D.db.collection('defter').doc('d' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6))
+      .set({metin: metin.trim().slice(0, 500), guven, kanit: (kanit || '').slice(0, 200), yazan: id, tarih: new Date().toISOString()});
+    return true;
+  } catch (e) { D.hata = 'Kaydedilemedi (bu panoda yazma iznin olmayabilir).'; return false; }
+}
+async function defterCiz() {
+  const el = $('botDef'); if (!D.gor) return;
+  const ids = [...new Set(D.list.map((d) => d.yazan).filter(Boolean))];
+  let ps = {}; try { ps = ids.length && D.user?.profiles ? await D.user.profiles(ids) : {}; } catch (e) {}
+  el.innerHTML = `<div class="bintro">Ekibin onayladığı öğrenimler. Asistan her yeni sohbette bunları okur ve önerilerini bunlara dayandırır. Asistanın cevabındaki <b>Öğrenim</b> satırını <b>Deftere ekle</b> ile kaydedebilir ya da buraya kendin yazabilirsin. Kanıtı olmayan görüşü kaydetme.</div>
+    <div class="di"><textarea id="dfYeni" rows="2" placeholder="Ör. LGS'de öğretmenin doğrudan konu anlattığı videolar takip getiriyor (dayanak: …)"></textarea>
+    <div class="dm"><select id="dfGv">${Object.entries(GUVEN).map(([k, v]) => `<option value="${k}" ${k === 'erken' ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="p" id="dfEkle">Deftere ekle</button></div></div>
+    ${D.hata ? `<div class="m e">${esc(D.hata)}</div>` : ''}
+    ${D.yukleniyor ? '<div class="bintro">Yükleniyor…</div>' : D.list.length ? D.list.map((d) => `<div class="di">${esc(d.metin)}${d.kanit ? `<div class="dm">Dayanak: ${esc(d.kanit)}</div>` : ''}
+      <div class="dm"><span class="gv ${esc(d.guven)}">${esc(GUVEN[d.guven] || d.guven)}</span><span>${d.tarih ? new Date(d.tarih).toLocaleDateString('tr-TR') : ''}${d.yazan && ps[d.yazan] && ps[d.yazan].name ? ' · ' + esc(ps[d.yazan].name) : ''}</span>
+      <button class="sil" data-dsil="${esc(d.id)}" aria-label="Sil">Sil</button></div></div>`).join('') : '<div class="bintro">Defter henüz boş.</div>'}`;
+}
+// Asistan cevabında "Öğrenim:" satırı varsa altında gözden geçirip deftere kaydetme kutusu
+function ogrKutu(x, i) {
+  if (!D.db || B.ab && i === B.mesg.length - 1) return '';
+  const o = ogrBul(x.ham); if (!o) return '';
+  if (x.kayit === 'ok') return `<div class="ogr"><b>Deftere eklendi.</b></div>`;
+  if (x.kayit === 'acik') return `<div class="ogr"><b>Deftere ekle</b> (gerekirse düzelt)<textarea id="og${i}" rows="3">${esc(o)}</textarea>
+    <div class="ob"><select id="ogv${i}">${Object.entries(GUVEN).map(([k, v]) => `<option value="${k}" ${k === 'erken' ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <button class="p" data-okay="${i}">Kaydet</button><button data-oiptal="${i}">Vazgeç</button></div></div>`;
+  return `<div class="ogr"><b>Öğrenim:</b> ${esc(o)}<div class="ob"><button data-oac="${i}">Deftere ekle</button></div></div>`;
+}
+function defterGor(ac) {
+  D.gor = ac; $('botDefter').setAttribute('aria-pressed', String(ac));
+  $('botDef').hidden = !ac; $('botMsg').hidden = ac; $('botPre').hidden = ac; $('botForm').hidden = ac;
+  if (ac) defterCiz(); else ciz();
+}
+function md(t) {  // yalnız **kalın**, "- " ve "1." listeleri; önce kaçış
+  const sat = esc(t).split('\n'); let h = '', l = null;
+  const kapat = () => { if (l) { h += `</${l}>`; l = null; } };
+  for (const s0 of sat) {
+    const s = s0.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    const ul = s.match(/^\s*[-•]\s+(.*)/), ol = s.match(/^\s*\d+[.)]\s+(.*)/);
+    if (ul || ol) { const tp = ul ? 'ul' : 'ol'; if (l !== tp) { kapat(); h += `<${tp}>`; l = tp; } h += `<li>${(ul || ol)[1]}</li>`; }
+    else { kapat(); if (s.trim()) h += `<p>${s}</p>`; }
+  }
+  kapat(); return h;
+}
+// Cevabı panelin düzenine ayır: 1. satır yargı, gövde, DETAY (kapalı), SEÇENEK (düğmeler). Öğrenim satırı ayrı kutuda gösterilir.
+function parcala(t) {
+  const sat = (t || '').split('\n'); let oz = '', gov = [], det = [], sec = [], yer = 'g';
+  for (const s of sat) {
+    const d = s.match(/^\s*\**DETAY\**\s*:?\**\s*(.*)$/i), c = s.match(/^\s*\**SEÇENEK(?:LER)?\**\s*:?\**\s*(.*)$/i);
+    if (c) { sec = c[1].split('|').map((x) => x.replace(/\*\*/g, '').trim()).filter(Boolean).slice(0, 2); yer = 'x'; continue; }
+    if (d) { yer = 'd'; if (d[1].trim()) det.push(d[1]); continue; }
+    if (/^\s*\**Öğrenim:?\**:?/i.test(s)) continue;
+    if (yer === 'd') det.push(s);
+    else if (yer === 'g') { if (!oz && s.trim()) oz = s.trim(); else if (oz) gov.push(s); }
+  }
+  return {oz, gov: gov.join('\n').trim(), det: det.join('\n').trim(), sec};
+}
+function cevapHtml(x, son) {
+  if (!x.ham && !x.akis) return x.h || '<span class="bintro">Düşünüyor…</span>';
+  const p = parcala(x.ham || x.akis);
+  return `<p class="oz">${md(p.oz).replace(/^<p>|<\/p>$/g, '')}</p>${p.gov ? md(p.gov) : ''}` +
+    (p.det ? `<details class="dt"><summary>Neden?</summary>${md(p.det)}</details>` : '') + (x.ek || '') +
+    (son && !B.ab && p.sec.length ? `<div class="sec">${p.sec.map((q) => `<button data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : '');
+}
+function ciz() {
+  const r = B.ctx && ROWS.find((x) => x.id === B.ctx);
+  $('botCtx').innerHTML = r ? `<div class="bctx">${r.img ? `<img src="${r.img}" alt="">` : ''}<span>Seçili ${r.t === 's' ? 'reklam seti' : r.t === 'a' ? 'Kasım kreatifi' : 'reklam'}: <b>${esc(kisaAd(r))}</b></span><button data-ctxsil="1" aria-label="Seçimi kaldır">×</button></div>` : '';
+  const m = $('botMsg');
+  m.innerHTML = B.mesg.length ? B.mesg.map((x, i) => `<div class="m ${x.r}">${x.r === 'a' ? cevapHtml(x, i === B.mesg.length - 1) + ogrKutu(x, i) : x.r === 'e' ? x.h : esc(x.t)}</div>`).join('')
+    : `<div class="bintro">Merhaba! Bu kampanyadaki reklamlar hakkında soru sorabilir, bir sonraki video için fikir ya da hook isteyebilirsin. Tablodaki bir reklamın altındaki <b>Asistana sor</b>'a tıklarsan o reklam üzerinden konuşuruz.</div>`;
+  m.scrollTop = m.scrollHeight;
+  $('botPre').innerHTML = B.ab || B.mesg.length ? '' : (ONERI[r ? r.t : 'yok'] || ONERI.yok).map(([q, tip, sablon]) => tip === 'fill'
+    ? `<button class="fill" data-fill="${esc(sablon)}">${esc(q)}…</button>` : tip !== 'h' ? `<button data-q="${esc(q)}">${esc(q)}</button>` : `<span class="bg">${esc(q)}</span>`).join('');
+  $('botGo').textContent = B.ab ? 'Durdur' : 'Sor';
+}
+function ac(id) {
+  if (id !== undefined) baglam(id);
+  $('bot').classList.add('acik'); $('bot').setAttribute('aria-hidden', 'false'); document.body.classList.add('botacik');
+  ciz(); $('botIn').focus();
+}
+function kapa() { $('bot').classList.remove('acik'); $('bot').setAttribute('aria-hidden', 'true'); document.body.classList.remove('botacik'); }
+async function blobFrom(dataUrl) { try { return await (await fetch(dataUrl)).blob(); } catch (e) { return null; } }
+async function sor(q) {
+  q = (q || '').trim(); if (!q || B.ab || !B.sample) return;
+  const r = B.ctx && ROWS.find((x) => x.id === B.ctx);
+  const gec = B.gec, mesg = B.mesg;  // reklam değişirse cevap kendi sohbetine yazılır
+  let icerik = q, img = null;
+  const ctxNot = r && B.ctxGitti !== r.id ? `[Kullanıcı tabloda şunu seçti: ${r.t === 's' ? 'reklam seti' : r.t === 'a' ? 'KASIM ARŞİVİ kreatifi (geçmiş kampanya; Facebook payı %' + sayi(r.fb_pay) + ')' : 'reklam'} "${r.ad}"${r.t === 'r' ? ` (set: ${r.set})` : ''}. Soru bununla ilgili.${r.img && B.imgOk ? ' Ekte bu reklamın kapak görseli (ilk kare/küçük resim) var; yalnızca kapakta görüneni anlat.' : ''}]\n` : '';
+  if (r && B.ctxGitti !== r.id && r.img && B.imgOk) img = await blobFrom(r.img);
+  if (r) B.ctxGitti = r.id;
+  if (!gec.length) icerik = `${BOT_KURALLAR}\n\nVERİ (Meta reklam yöneticisinden; tek doğru kaynak bu):\n${veriMetni()}\n\n` +
+    (D.db ? `EKİP DEFTERİ (ekibin onayladığı öğrenimler):\n${defterMetni()}\n\n` : '') + `${ctxNot}KULLANICININ SORUSU: ${q}`;
+  else icerik = `${ctxNot}${q}`;
+  gec.push({role: 'user', content: icerik});
+  mesg.push({r: 'u', t: q}); const cvp = {r: 'a', h: ''}; mesg.push(cvp);
+  B.ab = new AbortController(); ciz();
+  try {
+    const opts = {signal: B.ab.signal, cache: false, modelTier: 'default', onText: ({text}) => { cvp.akis = text; ciz(); }};
+    if (img) opts.images = [img];
+    const res = await B.sample(gec, opts);
+    cvp.ham = res.text;
+    cvp.ek = res.truncated ? '<p class="bintro">(Cevap uzun olduğu için kesildi.)</p>' : '';
+    gec.push({role: 'assistant', content: res.text});
+  } catch (e) {
+    gec.pop();
+    const k = e && e.code;
+    cvp.r = 'e';
+    cvp.h = k === 'rate_limited' ? 'Şu an çok fazla soru gönderildi; biraz bekleyip tekrar dene.' : k === 'not_granted' ? 'Asistan bu görünümde kullanılamıyor (izin verilmedi).'
+      : e && e.name === 'AbortError' ? 'Durduruldu.' : 'Bir hata oldu, tekrar dener misin?';
+    if (e && e.text) { cvp.r = 'a'; cvp.ham = e.text; cvp.ek = '<p class="bintro">(Yarıda kaldı.)</p>'; gec.push({role: 'assistant', content: e.text}); }
+    if (gec.length && gec[gec.length - 1].role === 'user') gec.pop();
+  } finally { B.ab = null; ciz(); }
+}
+window.botVeri = veriMetni;
+window.botAc = ac;  // denetim için: botun gördüğü veri metni
+$('botAc').addEventListener('click', () => ac());
+$('botKapa').addEventListener('click', kapa);
+$('botYeni').addEventListener('click', () => { if (B.ab) B.ab.abort(); B.gec = []; B.mesg = []; B.ctxGitti = null; ciz(); });
+$('botCtx').addEventListener('click', (e) => { if (e.target.closest('[data-ctxsil]')) { baglam(null); ciz(); } });
+$('botPre').addEventListener('click', (e) => {
+  const f = e.target.closest('[data-fill]');
+  if (f) { const t = $('botIn'); t.value = f.dataset.fill; t.rows = 6; t.focus(); t.setSelectionRange(t.value.length, t.value.length); return; }
+  const b = e.target.closest('[data-q]'); if (b) sor(b.dataset.q);
+});
+$('botMsg').addEventListener('click', async (e) => {
+  const q = e.target.closest('[data-q]'); if (q) { sor(q.dataset.q); return; }
+  const a = e.target.closest('[data-oac],[data-oiptal],[data-okay]'); if (!a) return;
+  const i = +(a.dataset.oac ?? a.dataset.oiptal ?? a.dataset.okay), x = B.mesg[i]; if (!x) return;
+  if (a.dataset.oac != null) x.kayit = 'acik';
+  else if (a.dataset.oiptal != null) x.kayit = null;
+  else {
+    const metin = $('og' + i).value, gv = $('ogv' + i).value;
+    const kanit = (metin.match(/\(dayanak:\s*([^)]+)\)/i) || [])[1] || '';
+    a.disabled = true;
+    if (await defterKaydet(metin.replace(/\s*\(dayanak:[^)]+\)\s*/i, ' ').trim(), gv, kanit)) x.kayit = 'ok';
+    else { a.disabled = false; alert(D.hata || 'Kaydedilemedi.'); return; }
+  }
+  ciz();
+});
+$('botDefter').addEventListener('click', () => defterGor(!D.gor));
+$('botDef').addEventListener('click', async (e) => {
+  if (e.target.id === 'dfEkle') {
+    const t = $('dfYeni'); if (!t.value.trim()) { t.focus(); return; }
+    e.target.disabled = true;
+    const metin = t.value, kanit = (metin.match(/\(dayanak:\s*([^)]+)\)/i) || [])[1] || '';
+    if (await defterKaydet(metin.replace(/\s*\(dayanak:[^)]+\)\s*/i, ' ').trim(), $('dfGv').value, kanit)) D.hata = '';
+    defterCiz(); return;
+  }
+  const s = e.target.closest('[data-dsil]');
+  if (s && confirm('Bu öğrenim defterden silinsin mi? Geri alınamaz.')) {
+    try { await D.db.collection('defter').doc(s.dataset.dsil).delete(); } catch (er) { D.hata = 'Silinemedi (bu panoda yazma iznin olmayabilir).'; defterCiz(); }
+  }
+});
+$('botForm').addEventListener('submit', (e) => { e.preventDefault(); if (B.ab) { B.ab.abort(); return; } const v = $('botIn').value; $('botIn').value = ''; sor(v); });
+$('botIn').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('botForm').requestSubmit(); } });
+$('tb').addEventListener('click', (e) => { const a = e.target.closest('[data-ask]'); if (a) { e.stopPropagation(); ac(a.dataset.ask); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('bot').classList.contains('acik')) kapa(); });
+(window.claude && typeof window.claude.use === 'function' ? window.claude.use('sample') : Promise.resolve(null)).then(async (s) => {
+  if (!s) return;
+  B.sample = s; BOT_VAR = true;
+  try { const lim = await s.limits(); B.imgOk = !!(lim && lim.images); } catch (e) {}
+  $('botAc').hidden = false; tablo();
+}).catch(() => {});
+// Defter: db (ortak) + user (yazan kişinin adı). Yoksa defter düğmesi görünmez, asistan defterSİZ çalışır.
+if (window.claude && typeof window.claude.use === 'function') {
+  window.claude.use('user').then((u) => { D.user = u; }).catch(() => {});
+  window.claude.use('db').then((db) => {
+    if (!db) return;
+    D.db = db; $('botDefter').hidden = false;
+    const zaman = setTimeout(() => { if (D.yukleniyor) { D.yukleniyor = false; D.hata = 'Defter yüklenemedi.'; defterCiz(); } }, 10000);
+    db.collection('defter').orderBy('tarih', 'desc').limit(60).onSnapshot((snap) => {
+      clearTimeout(zaman); D.yukleniyor = false;
+      D.list = snap.docs.map((d) => ({id: d.id, ...d.data()}));
+      defterCiz(); ciz();
+    }, () => { clearTimeout(zaman); D.yukleniyor = false; D.hata = 'Defter okunamadı.'; defterCiz(); });
+  }).catch(() => {});
+}
+tablo();
+}
+</script>
+</body>
+</html>
