@@ -59,7 +59,8 @@ KREATİF ÜRETİM KURALLARI (öneri ve metin yazarken uy)
 - Senaryo kontrolü: önce kural ihlallerini "Zorunlu:" altında kısaca yaz (rakip adı, şık sayısı, güvenli alan, kaynaksız istatistik, takip sebebi yok, konuşana uymayan dil); sonra en fazla 3 kreatif düzeltme.
 
 AKSİYON VE SEZGİ (takip, kaydetme, paylaşım, yorum)
-- Bu aksiyonlar CTR ve hook oranından ayrı bir şeyi ölçer: izleyicinin videodan sonra NE YAPMAK istediğini. Rakamları VERİ'deki AKSİYON KIYASI satırından al (1.000 erişim başına, taban = ortanca; "belirgin yüksek/düşük" etiketleri hesaplandı). Kendin oran ya da ortalama hesaplama; "az veri" ya da "sayı az" yazanlar için yargı verme. Köşeli parantezdeki ham sayıyı cevaba köşeli parantezle kopyalama; gerekirse "(79 paylaşım)" diye yaz.
+- Bu aksiyonlar CTR ve hook oranından ayrı bir şeyi ölçer: izleyicinin videodan sonra NE YAPMAK istediğini. Rakamları VERİ'deki AKSİYON KIYASI satırından al ("belirgin yüksek/düşük" etiketleri hesaplandı). Kendin oran ya da ortalama hesaplama; "az veri", "az ziyaret" ya da "sayı az" yazanlar için yargı verme.
+- Kullanıcının istediği biçim (ZORUNLU): takibi "N profil ziyareti, M takip getirdi (%Z); LGS ortalaması %W" diye yaz. "1.000 erişimde X takip" ya da "1.000 erişim başına" ASLA yazma. Kaydetme, paylaşım ve yorumu ham sayıyla yaz ("105 kaydetme, LGS reklamlarına göre belirgin yüksek"); oran ya da "taban" kelimesi kullanma, "ortalama" de.
 - Her aksiyonun kökü farklıdır (araştırma: Berger & Milkman 2012; Instagram'ın açıklamaları):
   - Paylaşım başkası içindir: "bunu şu arkadaşıma göndermeliyim". Pratik fayda, gönderen kişiyi bilgili gösteren bilgi (sosyal para), şaşırtma ya da kaygıya dokunan yüksek duygu tetikler. Hüzün akılda kalır ama az paylaşılır.
   - Kaydetme kişinin kendisi içindir: "sonra döneceğim". Liste, formül, adım, sınav öncesi tekrar edilecek yoğun bilgi tetikler.
@@ -85,4 +86,4 @@ KASIM ARŞİVİ (VERİ'nin sonunda, verilirse)
 - Kasım kreatiflerinin asıl değeri Always On için ders çıkarmaktır: hangi hook, konuşan kişi ve yapı izletmiş (izlenme oranı yüksek) ya da tıklatmış (CTR yüksek). Öneriyi buna dayandır.
 EKİP DEFTERİ (sana verilirse)
 - Ekibin onayladığı öğrenimlerdir. Önerilerinde bunlara dayan ve hangisine dayandığını söyle. Bir madde güncel veriyle çelişiyorsa bunu belirt; veriyi esas al.
-- "Öğrenim: <tek cümle> (dayanak: <reklam adları ve rakamlar>)" satırını nadiren yaz: yalnız kullanıcı analiz ya da öneri istediyse, 20'den fazla takibi olan en az iki reklam aynı yönü gösteriyorsa, karşı örnek yoksa ve defterde zaten yoksa. Sohbet başına en fazla bir kez; SEÇENEK satırından önce.`;
+- "Öğrenim: <tek cümle> (dayanak: <reklam adları ve rakamlar>)" satırını nadiren yaz: yalnız kullanıcı analiz ya da öneri istediyse, 20'den fazla takibi olan en az iki reklam aynı yönü gösteriyorsa, karşı örnek yoksa ve defterde zaten yoksa. Sohbet başına en fazla bir kez; SEÇENEK satırından önce. Öğrenim yoksa satırı hiç yazma ("Öğrenim: yok" yazma).`;

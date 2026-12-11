@@ -675,15 +675,23 @@ function aksiyonMetni() {
     if (v <= 0.5 * t) return beklenen >= MIN_SAYI ? ' (düşük)' : '';
     return '';
   };
-  const taban = ['LGS', 'YKS'].map((g) => { const T = TG[g];
-    return `Taban ${g} (erişimi ${sayi(MIN_ERISIM)}+ olan ${T.n} ${g} reklamının ortancası, 1.000 erişim başına): ` +
-      M.map(([k, , ad]) => `${ad} ${sayi(T[k], 1)}`).join(', ') + `; ziyaretten takibe %${sayi(T.zt, 1)}${T.n < 3 ? ' (taban zayıf: az reklam)' : ''}`; }).join('\n');
-  const satir = xs.slice().sort((a, b) => (b.erisim || 0) - (a.erisim || 0)).map((r) => {
-    if ((r.erisim || 0) < MIN_ERISIM) return `- ${r.ad}: erişim ${sayi(r.erisim)}, aksiyon oranı için az veri`;
-    const T = TG[r.grup] || TG.LGS;
-    const p = M.map(([k, n, ad]) => `${ad} ${sayi(r[k], 1)} [${sayi(r[n] || 0)}]${etiket(r[k], T[k], r[n] || 0, (T[k] || 0) * r.erisim / 1000)}`);
-    const zt = (r.ig_profil_ziyaret || 0) >= 50 ? `; ziyaretten takibe %${sayi(r.zt, 1)}${etiket(r.zt, T.zt, r.takip || 0, (T.zt || 0) * r.ig_profil_ziyaret / 100)} (${sayi(r.ig_profil_ziyaret)} ziyaret → ${sayi(r.takip)} takip)` : '';
-    return `- ${r.ad} [${r.grup}]: erişim ${sayi(r.erisim)}; 1.000 erişimde ${p.join(', ')}${zt}`;
+  // Kitle ortalaması (kullanıcı böyle okuyor): o kitledeki bütün reklamların toplam takibi / toplam profil ziyareti
+  const ORT = {};
+  ['LGS', 'YKS'].forEach((g) => { const ys = xs.filter((r) => r.grup === g), z = ys.reduce((a, r) => a + (r.ig_profil_ziyaret || 0), 0), t = ys.reduce((a, r) => a + (r.takip || 0), 0);
+    ORT[g] = {z, t, zt: z ? t * 100 / z : null, n: ys.length}; });
+  const taban = ['LGS', 'YKS'].map((g) => `${g} ortalaması (${ORT[g].n} ${g} reklamının toplamı): ${sayi(ORT[g].z)} profil ziyareti → ${sayi(ORT[g].t)} takip, ziyaretten takibe %${sayi(ORT[g].zt, 1)}`).join('\n');
+  const etk = (s, g) => s.replace('belirgin yüksek', `${g} reklamlarına göre belirgin yüksek`).replace('(düşük)', `(${g} reklamlarına göre düşük)`);
+  const satir = xs.slice().sort((a, b) => (b.ig_profil_ziyaret || 0) - (a.ig_profil_ziyaret || 0)).map((r) => {
+    const O = ORT[r.grup] || ORT.LGS, T = TG[r.grup] || TG.LGS;
+    // reklam kitle toplamının %40'ından fazlasıysa ortalama büyük ölçüde kendisidir: diğerlerinin ortalamasını da ver
+    const zr = r.ig_profil_ziyaret || 0, dz = O.z - zr, dg = zr > 0.4 * O.z && dz >= 50 ? `, diğer ${r.grup} reklamları %${sayi((O.t - (r.takip || 0)) * 100 / dz, 1)}` : '';
+    const zt = (r.ig_profil_ziyaret || 0) >= 50
+      ? `${sayi(r.ig_profil_ziyaret)} profil ziyareti → ${sayi(r.takip || 0)} takip (%${sayi(r.zt, 1)}; ${r.grup} ortalaması %${sayi(O.zt, 1)}${dg})${etk(etiket(r.zt, O.zt, r.takip || 0, (O.zt || 0) * r.ig_profil_ziyaret / 100), r.grup)}`
+      : `${sayi(r.ig_profil_ziyaret || 0)} profil ziyareti → ${sayi(r.takip || 0)} takip (oran için az ziyaret)`;
+    if ((r.erisim || 0) < MIN_ERISIM) return `- ${r.ad} [${r.grup}]: ${zt}; ${sayi(r.kaydetme || 0)} kaydetme, ${sayi(r.paylasim || 0)} paylaşım (kıyas için az erişim)`;
+    // kaydetme/paylaşım/yorum ham sayı; kıyas etiketi erişime göre hesaplandı (büyük reklam doğal olarak çok sayı alır)
+    const p = M.slice(1).map(([k, n, ad]) => `${sayi(r[n] || 0)} ${ad}${etk(etiket(r[k], T[k], r[n] || 0, (T[k] || 0) * r.erisim / 1000), r.grup)}`);
+    return `- ${r.ad} [${r.grup}]: ${zt}; ${p.join(', ')}`;
   });
   // Aynı konuşmacı: kartın "konusan" alanındaki parantez içi isim. Aynı yüzün farklı setlerde (farklı profile yönlenen) sonucu,
   // "video mu zayıf, profil mi karşılamıyor" sorusunun en güçlü kanıtı.
@@ -712,7 +720,7 @@ function kasimTaban() {
 const veriMetni = () => `Dönem: ${V.meta.bas} – ${V.meta.bit} (kampanyanın başından bugüne).\n` +
   ['k', 's', 'r'].map((t) => ROWS.filter((r) => r.t === t).map(satirMetni).join('\n')).join('\n\n') +
   `\n\nKIYAS TABANI (aynı asıl reklam setindeki reklamlar; "iyi/kötü" yargısını buna dayandır, kendin genel ortalama hesaplama):\n${kiyasMetni()}` +
-  `\n\nAKSİYON KIYASI (Always On; takip, kaydetme, paylaşım, yorum 1.000 erişim başına, köşeli parantezde ham sayı; etiketler reklamın KENDİ KİTLESİNİN tabanına göre: "belirgin yüksek" = 2 katı+, "düşük" = yarısı ve altı; LGS ile YKS arasındaki fark kitle farkı olabilir, içerik farkı diye okuma; hesaplandı):\n${aksiyonMetni()}` +
+  `\n\nAKSİYON KIYASI (Always On; takip = profil ziyaretinden takibe, kitle ortalamasıyla; kaydetme, paylaşım, yorum ham sayı; etiketler reklamın KENDİ KİTLESİNE göre, erişim farkı hesaba katılarak: "belirgin yüksek" = 2 katı+, "düşük" = yarısı ve altı; LGS ile YKS arasındaki fark kitle farkı olabilir, içerik farkı diye okuma; hesaplandı):\n${aksiyonMetni()}` +
   (ARSIV.length ? `\n\nKASIM ARŞİVİ (${window.KASIM.donem}; Always On'dan önceki kampanyalar, ayrı değerlendir):\n` + ARSIV.map(arsivMetni).join('\n') +
     `\n\nKASIM TABANI (Kasım kreatiflerinin ortalaması, yerleşim başına ₺1.000+ harcamalılar; Kasım kreatifini buna göre yargıla):\n${kasimTaban()}` : '');
 const kisaAd = (r) => r.ad.length > 48 ? r.ad.slice(0, 46) + '…' : r.ad;
@@ -732,7 +740,7 @@ const ONERI = {
 const D = {db: null, user: null, list: [], gor: false, yukleniyor: true, hata: ''};
 const GUVEN = {erken: 'Erken (az veri)', orta: 'Orta', guclu: 'Güçlü'};
 const defterMetni = () => D.list.length ? D.list.map((d) => `- ${d.metin}${d.kanit ? ` (dayanak: ${d.kanit})` : ''} [güven: ${GUVEN[d.guven] || d.guven}; ${d.tarih ? d.tarih.slice(0, 10) : ''}]`).join('\n') : '(henüz boş)';
-const ogrBul = (t) => { const m = (t || '').match(/^\s*\**Öğrenim:?\**:?\s*(.+)$/im); return m ? m[1].replace(/\*\*/g, '').trim() : ''; };
+const ogrBul = (t) => { const m = (t || '').match(/^\s*\**Öğrenim:?\**:?\s*(.+)$/im); const o = m ? m[1].replace(/\*\*/g, '').trim() : ''; return /^(yok|henüz yok|-)\b/i.test(o) ? '' : o; };  // "Öğrenim: yok" kutu açmaz
 async function defterKaydet(metin, guven, kanit) {
   if (!D.db || !metin.trim()) return false;
   try {
