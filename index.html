@@ -166,7 +166,8 @@ body.botacik .wrap{margin-inline-end:min(440px,100vw)}
 .m.a .dt summary::after{content:"";width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translateY(-2px)}
 .m.a .dt[open] summary::after{transform:rotate(-135deg)}
 .m.a .dt[open]{color:var(--ink)}
-.m.a .sec{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.m.a .sec{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;padding-top:10px;border-top:1px solid var(--line,rgba(127,127,127,.25))}
+.m.a .sec::before{content:"Sonraki adım";flex-basis:100%;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}
 .m.a .sec button{border:1px solid var(--acc);background:var(--pan);color:var(--acc);border-radius:16px;padding:6px 12px;font:500 13px Roboto,sans-serif;cursor:pointer;min-height:32px;text-align:start}
 .m.a .sec button:hover{background:var(--acc);color:#fff}
 .bnote{font-size:11.5px;color:var(--mut);padding:0 14px 10px}
@@ -537,9 +538,36 @@ function arsivMetni(r) {
   s += `\n  Video kartı: ${r.kart ? JSON.stringify(r.kart) : 'YOK — içerik hakkında konuşma.'}`;
   return s;
 }
+// Kıyas tabanı: aynı reklam setinin ortalaması (asistan kitlenin tüm setlerini toplayıp yanlış "genel ortalama" üretmesin)
+function kiyasMetni() {
+  const g = {};
+  ROWS.filter((r) => r.t === 'r').forEach((r) => { (g[r.set] = g[r.set] || []).push(r); });
+  return Object.entries(g).map(([set, xs]) => {
+    const h = xs.reduce((a, r) => a + (r.harcama || 0), 0), t = xs.reduce((a, r) => a + (r.takip || 0), 0);
+    const ort = t ? `ortalama takipçi başı ₺${sayi(h / t, 2)} (₺${sayi(h, 0)} / ${sayi(t)} takip)` : 'takip yok';
+    const ic = xs.slice().sort((a, b) => (a.tm ?? 1e9) - (b.tm ?? 1e9)).map((r) => `${r.ad} ${r.tm == null ? 'takip yok' : '₺' + sayi(r.tm, 2)} (${sayi(r.takip)} takip, ₺${sayi(r.harcama, 0)})`).join('; ');
+    return `- ${set} [${xs[0].grup}]: ${xs.length} reklam, ${ort}. Ucuzdan pahalıya: ${ic}${xs.length === 1 ? '. Setinde başka reklam yok: kıyası aynı kitledeki benzer setlerle, farkını söyleyerek yap.' : ''}`;
+  }).join('\n');
+}
+// Kasım tabanı: yerleşim başına ₺1.000+ harcamalı ve o yerleşimdeki harcamanın %70+'ı TRAFİK kampanyasından gelen kreatifler
+// (etkileşim kampanyası CTR'yi ~0'a çeker, tabanı bozar)
+function kasimTaban() {
+  const trafikPay = (r, pl) => {
+    const h = r.kampanyalar.reduce((a, c) => a + c.harcama * (pl === 'facebook' ? c.fb_pay : 100 - c.fb_pay) / 100, 0);
+    const t = r.kampanyalar.filter((c) => /trafik/i.test(c.hedef)).reduce((a, c) => a + c.harcama * (pl === 'facebook' ? c.fb_pay : 100 - c.fb_pay) / 100, 0);
+    return h ? t / h : 0;
+  };
+  const sec = (pl) => ARSIV.filter((r) => r.PF[pl] && r.PF[pl].harcama >= 1000 && trafikPay(r, pl) >= 0.7).map((r) => r.PF[pl]);
+  const ort = (pl, k) => { const xs = sec(pl).filter((x) => x[k] != null && isFinite(x[k])); return xs.length ? `${sayi(xs.reduce((a, x) => a + x[k], 0) / xs.length, 2)}` : 'yok'; };
+  const ig = sec('instagram'), igH = ig.reduce((a, x) => a + x.harcama, 0), igT = ig.reduce((a, x) => a + (x.takip || 0), 0);
+  return `- Facebook (${sec('facebook').length} kreatif, yalnız trafik): CTR ort. %${ort('facebook', 'ctr')}, hook ort. %${ort('facebook', 'hook')}, %50 izlenme ort. %${ort('facebook', 'p50')}\n` +
+    `- Instagram (${ig.length} kreatif, yalnız trafik): CTR ort. %${ort('instagram', 'ctr')}, hook ort. %${ort('instagram', 'hook')}, %50 izlenme ort. %${ort('instagram', 'p50')}, takipçi başı ₺${igT ? sayi(igH / igT, 2) : 'yok'} (toplam ₺${sayi(igH, 0)} / ${sayi(igT)} takip)`;
+}
 const veriMetni = () => `Dönem: ${V.meta.bas} – ${V.meta.bit} (kampanyanın başından bugüne).\n` +
   ['k', 's', 'r'].map((t) => ROWS.filter((r) => r.t === t).map(satirMetni).join('\n')).join('\n\n') +
-  (ARSIV.length ? `\n\nKASIM ARŞİVİ (${window.KASIM.donem}; Always On'dan önceki kampanyalar, ayrı değerlendir):\n` + ARSIV.map(arsivMetni).join('\n') : '');
+  `\n\nKIYAS TABANI (aynı asıl reklam setindeki reklamlar; "iyi/kötü" yargısını buna dayandır, kendin genel ortalama hesaplama):\n${kiyasMetni()}` +
+  (ARSIV.length ? `\n\nKASIM ARŞİVİ (${window.KASIM.donem}; Always On'dan önceki kampanyalar, ayrı değerlendir):\n` + ARSIV.map(arsivMetni).join('\n') +
+    `\n\nKASIM TABANI (Kasım kreatiflerinin ortalaması, yerleşim başına ₺1.000+ harcamalılar; Kasım kreatifini buna göre yargıla):\n${kasimTaban()}` : '');
 const kisaAd = (r) => r.ad.length > 48 ? r.ad.slice(0, 46) + '…' : r.ad;
 // Varsayılan sorular "an"a göre: çekimden önce / yayından sonra / öğren. [metin, 'fill'?, kutuya yazılacak şablon]
 const ONERI = {
