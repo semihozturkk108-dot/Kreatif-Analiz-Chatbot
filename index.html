@@ -70,6 +70,7 @@ tr.tot td{background:var(--tot);font-weight:700;border-top:2px solid var(--ink);
 .th img{width:100%;height:100%;object-fit:cover;display:block}
 button.th{padding:0;cursor:pointer;display:block}
 button.th:hover{outline:2px solid var(--acc);outline-offset:1px}
+.th .sr{position:absolute;right:2px;bottom:2px;background:rgba(0,0,0,.72);color:#fff;font:600 11px/1 Roboto,sans-serif;padding:2px 4px;border-radius:3px;font-variant-numeric:tabular-nums}
 .play{position:absolute;inset:0;margin:auto;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.55)}
 .play::after{content:"";position:absolute;left:8px;top:6px;border-left:8px solid #fff;border-top:5px solid transparent;border-bottom:5px solid transparent}
 .kart{border:0;padding:0;border-radius:16px;background:var(--pan);color:var(--ink);width:min(860px,94vw);max-height:92vh;box-shadow:0 24px 70px rgba(0,0,0,.35)}
@@ -379,7 +380,7 @@ const COLS = [
   ['ig_profil_ziyaret', 'Instagram profil ziyareti', nf, 'g3'], ['zm', 'Profil ziyareti başına', tl, 'g3'],
   ['takip', 'Instagram takibi', nf, 'g3'], ['tm', 'Takip başına maliyet', tl, 'g3'], ['zt', 'Ziyaretten takibe', pc, 'g3'],
   ['hook', 'Hook oranı (3 sn)', pc, 'g4'], ['tam', 'Tamamlama', pc, 'g4'], ['izl', 'Ort. izleme süresi', sn, 'g4'],
-  ['tak1k', 'Takip / 1.000 erişim', d1, 'g5'], ['kay1k', 'Kaydetme / 1.000 erişim', d1, 'g5'], ['pay1k', 'Paylaşım / 1.000 erişim', d1, 'g5'], ['yor1k', 'Yorum / 1.000 erişim', d1, 'g5'],
+  ['kaydetme', 'Gönderi kaydetme', nf, 'g5'], ['paylasim', 'Gönderi paylaşımı', nf, 'g5'], ['yorum', 'Yorum', nf, 'g5'], ['tepki', 'Tepki (beğeni)', nf, 'g5'],
 ];
 const COLS_A = [
   ['harcama', 'Harcanan tutar', tl, 'g1'], ['fb_pay', 'Facebook payı', pc, 'g1'], ['gosterim', 'Gösterim', nf, 'g1'],
@@ -389,7 +390,7 @@ const COLS_A = [
   ['takip', 'Instagram takibi', nf, 'g3'], ['igtm', 'Takip başına (yalnız IG harcaması)', tl, 'g3'],
 ];
 const SUM_A = ['harcama', 'gosterim', 'link_tik', 'video_3sn', 'izl_p25', 'izl_p50', 'izl_p75', 'izl_p100', 'thruplay', 'takip', 'ig_profil_ziyaret'];
-const SUM = ['harcama', 'gosterim', 'link_tik', 'ig_profil_ziyaret', 'takip', 'video_3sn', 'izl_p100', 'erisim', 'kaydetme', 'paylasim', 'yorum'];
+const SUM = ['harcama', 'gosterim', 'link_tik', 'ig_profil_ziyaret', 'takip', 'video_3sn', 'izl_p100', 'erisim', 'kaydetme', 'paylasim', 'yorum', 'tepki'];
 const TABS = [['k', 'Kampanyalar', '<rect x="2" y="3" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 7h8M5 10h5" stroke="currentColor" stroke-width="1.6"/>'],
   ['s', 'Reklam setleri', '<rect x="2" y="2" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="10" y="2" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="2" y="10" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="10" y="10" width="6" height="6" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.6"/>'],
   ['r', 'Reklamlar', '<rect x="4" y="1.5" width="10" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 6.5l3 2.5-3 2.5z" fill="currentColor"/>']]
@@ -419,12 +420,16 @@ function tabs() {
   }).join('');
 }
 
+// Video süresi (içerik kartından): "0:26" biçimi
+const sureSn = (r) => { const s = r.kart && typeof r.kart === 'object' ? +r.kart.sure_sn : NaN; return isFinite(s) && s > 0 ? Math.round(s) : null; };
+const sureYaz = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function ad(r) {
-  const alt = r.t === 'a' ? `<span class="sub"><span class="gr ${r.grup}">${r.grup}</span> ${r.kampanyalar.length} reklam · ${r.fb_pay == null ? '' : r.fb_pay >= 70 ? 'çoğunlukla Facebook' : r.fb_pay <= 30 ? 'çoğunlukla Instagram' : 'Facebook + Instagram'}</span>` : r.t === 'r' ? `<span class="sub"><span class="gr ${r.grup}">${r.grup}</span> ${esc(r.set)} · ${esc(r.fmt === 'SHARE' ? 'Görsel' : 'Video')}</span>` : r.t === 's' ? `<span class="sub" title="${esc((r.alt || []).join(', '))}">${(r.alt || []).length} reklam seti birleşik · ${r.altOn || 0} yayında${r.bt ? ` · günlük ₺${Math.round(r.bt).toLocaleString('tr-TR')}` : ''}</span>` : r.t === 'k' ? '<span class="sub">Trafik · Profil ziyareti</span>' : '';
+  const ss = sureSn(r), sTxt = ss ? ` · ${ss} sn` : '';
+  const alt = r.t === 'a' ? `<span class="sub"><span class="gr ${r.grup}">${r.grup}</span> ${r.kampanyalar.length} reklam${sTxt} ·${r.fb_pay == null ? '' : r.fb_pay >= 70 ? 'çoğunlukla Facebook' : r.fb_pay <= 30 ? 'çoğunlukla Instagram' : 'Facebook + Instagram'}</span>` : r.t === 'r' ? `<span class="sub"><span class="gr ${r.grup}">${r.grup}</span> ${esc(r.set)} · ${esc(r.fmt === 'SHARE' ? 'Görsel' : 'Video')}${sTxt}</span>` : r.t === 's' ? `<span class="sub" title="${esc((r.alt || []).join(', '))}">${(r.alt || []).length} reklam seti birleşik · ${r.altOn || 0} yayında${r.bt ? ` · günlük ₺${Math.round(r.bt).toLocaleString('tr-TR')}` : ''}</span>` : r.t === 'k' ? '<span class="sub">Trafik · Profil ziyareti</span>' : '';
   const isim = r.t === 'r' || r.t === 'a' ? `<button class="go" data-kart="${esc(r.id)}">${esc(r.ad)}</button>` : `<button class="go" data-in="${esc(r.id)}">${esc(r.ad)}</button>`;
   const ask = BOT_VAR && r.t !== 'k' ? `<button class="ask" data-ask="${esc(r.id)}">Asistana sor →</button>` : '';
   const lk = ask ? `<span class="row2">${ask}</span>` : '';
-  const th = r.t === 'r' || r.t === 'a' ? `<button class="th" data-kart="${esc(r.id)}" aria-label="${esc(r.ad)} kartını aç">${r.img ? `<img src="${r.img}" alt="">` : ''}${r.fmt !== 'SHARE' ? '<span class="play" aria-hidden="true"></span>' : ''}</button>` : '';
+  const th = r.t === 'r' || r.t === 'a' ? `<button class="th" data-kart="${esc(r.id)}" aria-label="${esc(r.ad)} kartını aç">${r.img ? `<img src="${r.img}" alt="">` : ''}${r.fmt !== 'SHARE' ? '<span class="play" aria-hidden="true"></span>' : ''}${ss ? `<span class="sr" aria-hidden="true">${sureYaz(ss)}</span>` : ''}</button>` : '';
   return `<div class="nm">${th}<div class="nt">${isim}${alt}${lk}</div></div>`;
 }
 
