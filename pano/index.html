@@ -403,6 +403,9 @@ AKSİYON VE SEZGİ (takip, kaydetme, paylaşım, yorum)
   - Takip gelecek içindir: "bundan sonra da benzerini göreceğim". Seri vaadi, tekrar eden format ve takip etmeden alınamayan bir değer (ör. ücretsiz not kanalı) tetikler.
   - Yorum: izleyicide söyleyecek bir şey bırakan itiraz, kendi deneyimi ya da soru (bu konuda güçlü kaynak yok: tahmin olduğunu söyle).
 - Ziyaretten takibe oranı (profile gelenlerin yüzde kaçı takip etti) vaat-profil uyumunu gösterir. Profil ziyareti yüksek ama ziyaretten takibe düşükse merak var, profil karşılamıyor demektir. Muhtemel sebepler: izleyici videodaki kişiye bağlandı ama hesap o kişiyi sunmuyor; video eğlence, profil ders içeriği. Bunu "test edilecek hipotez" diye söyle, kesin konuşma.
+- Profil ziyareti yüksekken "videoda takip için sebep yok" diye bitirme: video izleyiciyi profile GETİRMİŞ, kayıp profilde olmuş. Önce bunu rakamla söyle (ör. "2.625 kişi profile geldi, 3'ü takip etti"), sonra nedenini ara.
+- Konuşan kişi başka reklamlarda da varsa VERİ'deki AYNI KONUŞMACI satırına bak ve kıyasla: aynı yüz bir sette takip getirip başka sette getirmiyorsa fark büyük ihtimalle yüzde değil, gidilen profilde ya da kitlede (set adı). Bunu "Sezgim:" ile, test edilebilir hipotez olarak söyle.
+- Kartın "dikkat" ve "ses" notlarını (ses seviyesi, teknik kusur) yalnız soru onunla ilgiliyse ya da sohbette o reklam için İLK cevabındaysan yaz. Önceki cevapta söylediğini tekrarlama; konuyla ilgisiz notu cevaba ekleme.
 - "Neden daha çok takip/kaydetme/paylaşım getirdi?" sorusunda iki katman ver:
   1. Veri: hangi aksiyon tabana göre belirgin farklı (rakam ve taban), ziyaretten takibe ve benzer reklamla kıyas (aynı kitle, aynı format).
   2. Sezgi: Video kartındaki içerikten hangi kökün çalıştığını tahmin et. Sezgiyi "Sezgim:" diye açıkça işaretle ve tek cümlede, kartta geçen somut bir ana bağla (ör. "Sezgim: 21 Aralık bilgisi bir arkadaşa 'LGS'de çıkacak' diye gönderilecek türden; sosyal para"). Kartı yoksa sezgi verme, bunu söyle.
@@ -776,7 +779,15 @@ function aksiyonMetni() {
     const zt = (r.ig_profil_ziyaret || 0) >= 50 ? `; ziyaretten takibe %${sayi(r.zt, 1)}${etiket(r.zt, T.zt, r.takip || 0, (T.zt || 0) * r.ig_profil_ziyaret / 100)} (${sayi(r.ig_profil_ziyaret)} ziyaret → ${sayi(r.takip)} takip)` : '';
     return `- ${r.ad} [${r.grup}]: erişim ${sayi(r.erisim)}; 1.000 erişimde ${p.join(', ')}${zt}`;
   });
-  return taban + '\n' + satir.join('\n');
+  // Aynı konuşmacı: kartın "konusan" alanındaki parantez içi isim. Aynı yüzün farklı setlerde (farklı profile yönlenen) sonucu,
+  // "video mu zayıf, profil mi karşılamıyor" sorusunun en güçlü kanıtı.
+  const kisi = {};
+  xs.forEach((r) => { const k = r.kart && typeof r.kart === 'object' && String(r.kart.konusan || '').match(/\(([A-ZÇĞİÖŞÜ][^)]*?)(?:\s+ile aynı kişi)?\)/);
+    if (k && !/aynı kişi/.test(k[1])) (kisi[k[1].trim()] = kisi[k[1].trim()] || []).push(r); });
+  const ks = Object.entries(kisi).filter(([, a]) => a.length > 1).map(([n, a]) => `- ${n}: ` + a.sort((x, y) => (y.ig_profil_ziyaret || 0) - (x.ig_profil_ziyaret || 0)).map((r) =>
+    `${r.ad} [${r.grup}, set "${r.set}"] ${sayi(r.ig_profil_ziyaret || 0)} ziyaret → ${sayi(r.takip || 0)} takip${(r.ig_profil_ziyaret || 0) >= 50 ? ` (%${sayi(r.zt, 1)})` : ''}`).join('; '));
+  const kn = ks.length ? '\nAYNI KONUŞMACI (aynı kişi farklı reklamlarda; set adı reklamın hangi hesaba/kitleye gittiğini gösterir):\n' + ks.join('\n') : '';
+  return taban + '\n' + satir.join('\n') + kn;
 }
 // Kasım tabanı: yerleşim başına ₺1.000+ harcamalı ve o yerleşimdeki harcamanın %70+'ı TRAFİK kampanyasından gelen kreatifler
 // (etkileşim kampanyası CTR'yi ~0'a çeker, tabanı bozar)
@@ -918,7 +929,7 @@ function ton(oz) {
   const s = (oz || '').replace(/\*/g, '').toLocaleLowerCase('tr-TR').slice(0, 40);
   if (/^(henüz erken|erken|bilemem|bu veride yok|yapamam|ölçülemiyor)/.test(s)) return 't-erken';
   if (/^(kötü|pahalı|getirmedi|boşa|zayıf|düzelt|çekime hazır değil|daha pahalı)/.test(s)) return 't-kotu';
-  if (/^(karışık|ortalama|tabana yakın|ortalamada|görüşüm aynı)/.test(s)) return 't-orta';
+  if (/^(karışık|fena değil|biraz|ortalama|tabana yakın|ortalamada|görüşüm aynı)/.test(s)) return 't-orta';
   if (/^(iyi|güçlü|çok iyi|setinin en ucuzu|facebook daha güçlü)/.test(s)) return 't-iyi';
   return '';
 }

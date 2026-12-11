@@ -685,7 +685,15 @@ function aksiyonMetni() {
     const zt = (r.ig_profil_ziyaret || 0) >= 50 ? `; ziyaretten takibe %${sayi(r.zt, 1)}${etiket(r.zt, T.zt, r.takip || 0, (T.zt || 0) * r.ig_profil_ziyaret / 100)} (${sayi(r.ig_profil_ziyaret)} ziyaret → ${sayi(r.takip)} takip)` : '';
     return `- ${r.ad} [${r.grup}]: erişim ${sayi(r.erisim)}; 1.000 erişimde ${p.join(', ')}${zt}`;
   });
-  return taban + '\n' + satir.join('\n');
+  // Aynı konuşmacı: kartın "konusan" alanındaki parantez içi isim. Aynı yüzün farklı setlerde (farklı profile yönlenen) sonucu,
+  // "video mu zayıf, profil mi karşılamıyor" sorusunun en güçlü kanıtı.
+  const kisi = {};
+  xs.forEach((r) => { const k = r.kart && typeof r.kart === 'object' && String(r.kart.konusan || '').match(/\(([A-ZÇĞİÖŞÜ][^)]*?)(?:\s+ile aynı kişi)?\)/);
+    if (k && !/aynı kişi/.test(k[1])) (kisi[k[1].trim()] = kisi[k[1].trim()] || []).push(r); });
+  const ks = Object.entries(kisi).filter(([, a]) => a.length > 1).map(([n, a]) => `- ${n}: ` + a.sort((x, y) => (y.ig_profil_ziyaret || 0) - (x.ig_profil_ziyaret || 0)).map((r) =>
+    `${r.ad} [${r.grup}, set "${r.set}"] ${sayi(r.ig_profil_ziyaret || 0)} ziyaret → ${sayi(r.takip || 0)} takip${(r.ig_profil_ziyaret || 0) >= 50 ? ` (%${sayi(r.zt, 1)})` : ''}`).join('; '));
+  const kn = ks.length ? '\nAYNI KONUŞMACI (aynı kişi farklı reklamlarda; set adı reklamın hangi hesaba/kitleye gittiğini gösterir):\n' + ks.join('\n') : '';
+  return taban + '\n' + satir.join('\n') + kn;
 }
 // Kasım tabanı: yerleşim başına ₺1.000+ harcamalı ve o yerleşimdeki harcamanın %70+'ı TRAFİK kampanyasından gelen kreatifler
 // (etkileşim kampanyası CTR'yi ~0'a çeker, tabanı bozar)
@@ -827,7 +835,7 @@ function ton(oz) {
   const s = (oz || '').replace(/\*/g, '').toLocaleLowerCase('tr-TR').slice(0, 40);
   if (/^(henüz erken|erken|bilemem|bu veride yok|yapamam|ölçülemiyor)/.test(s)) return 't-erken';
   if (/^(kötü|pahalı|getirmedi|boşa|zayıf|düzelt|çekime hazır değil|daha pahalı)/.test(s)) return 't-kotu';
-  if (/^(karışık|ortalama|tabana yakın|ortalamada|görüşüm aynı)/.test(s)) return 't-orta';
+  if (/^(karışık|fena değil|biraz|ortalama|tabana yakın|ortalamada|görüşüm aynı)/.test(s)) return 't-orta';
   if (/^(iyi|güçlü|çok iyi|setinin en ucuzu|facebook daha güçlü)/.test(s)) return 't-iyi';
   return '';
 }
